@@ -10,6 +10,8 @@ Keep every todo in a bucket, pull what matters into a sprint, and TodoSoon makes
 ## Problem
 Personal todo lists grow endlessly. Everything sits in one place with no sense of "what am I doing now" versus "what can wait". Deadlines slip because nothing brings them up at the right moment, and alarm-style reminders get ignored. Work teams solved this with sprints, but personal todo apps don't offer them.
 
+The problem that hurts most (decided 2026-12-24): the list grows endlessly, with no sense of "now" versus "later".
+
 ## Idea
 1. **Capture:** Add any task, with a deadline (or none) and an effort, into any bucket.
 2. **Commit:** Work in fixed-length sprints (set at onboarding, 2 weeks suggested). Pull any task from any bucket into a sprint.
