@@ -1,6 +1,6 @@
 # SmartToDo Vision
 
-Status: Draft
+Status: Approved
 
 Source: product concept provided by the product owner (2026-12-24). The app is named TodoSoon in the concept.
 
