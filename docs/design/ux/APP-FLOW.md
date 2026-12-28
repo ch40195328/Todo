@@ -1,6 +1,6 @@
 # APP-FLOW.md — TodoSprint
 
-Status: Draft
+Status: Approved
 
 Inputs (all verified "Status: Approved"): `docs/vision/VISION.md`, `docs/roadmap/V1.md`, `docs/design/DESIGN.md`. Also read: `docs/DECISIONS.md` and the five FSDs in `docs/fsd/` (all Approved): Buckets and Tasks (BT), Sprints (SP), Sprint Planning (PL), Sprint Check (SC), Expired Bucket (EX).
 
