@@ -41,7 +41,8 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - A task moves to the Expired bucket when its deadline passes and the task is not done. Both Firm and Soft tasks expire.
 - A task with no deadline (none/Someday) never expires. A done task never moves here.
 - Deadlines are date-only, in the device's local time zone. A deadline passes at the end of its day: a task due today is not expired today, and is expired from the start of the next day.
-- The move is automatic. Everything is evaluated against today's date when the app opens, so if the app was not open when the deadline passed, the task shows as expired the next time it opens.
+- The move is automatic. Everything is evaluated against today's date each time the app opens, which includes returning to the app from the background. So if the app was not open when the deadline passed, the task shows as expired the next time it opens.
+- While the app stays open, the day change at local midnight is also evaluated: a task whose deadline day has just ended moves to Expired at that moment, and an open My Buckets, My Sprint or Expired view updates without the user having to leave the app.
 - A manual clock change or time zone change never returns a task from Expired. Only extending, completing or deleting takes a task out.
 - The task keeps its title, effort, deadline type, deadline date and original bucket. It shows its original bucket's name and appears only in Expired, not also in the original bucket. The date it expired is the deadline date shown.
 - No notification is sent when a task expires.
@@ -66,14 +67,15 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - While extending, the user can also change the deadline type (Firm, Soft, or none/Someday). Changing it to none removes the date, so the task stops being overdue. There is no separate "Dismiss" or "Move to Someday" action.
 - Extending does not change the task's title, effort or bucket. There is no undo toast for extending; the user can edit the deadline again.
 - After a successful extension the task leaves the Expired bucket and returns to its original bucket with the new deadline (or none). It does not return to a sprint. The original bucket always exists, because deleting a bucket deletes its expired tasks too.
-- The extended task is a normal task again. It can be pulled into a sprint, or suggested by planning, under the normal rules. When it is saved with a deadline inside the current sprint, the optional "Add to this sprint?" offer applies as for any task (Buckets and Tasks FSD).
+- The extended task is a normal task again. It can be pulled into a sprint, or suggested by planning, under the normal rules. Because extending sets a new deadline, when the new deadline is inside the current sprint the optional "Add to this sprint?" offer applies as for any task whose deadline is newly set or changed (Buckets and Tasks FSD); if it is ignored, it is not repeated for the same task and deadline.
 - If the extended deadline passes again undone, the task moves to Expired again. There is no limit and no message on repeated expiry.
 - A task cannot be pulled into a sprint directly from the Expired bucket; its deadline must be extended first.
 - No bulk actions: extending is per task.
 
 ### 3.7 Marking done and deleting
 - From the Expired bucket the user can mark a task done. The task is completed and leaves the view. It is in no sprint, so it has no entry in a "Done" section and cannot be un-done by tapping. The only way back is the undo toast shown right after marking it done, which restores it to the Expired bucket unchanged.
-- From the Expired bucket the user can delete a task. No confirmation is asked: the task is deleted at once and an undo toast is shown for 6 seconds. Undoing restores the task into the Expired bucket with its marking.
+- From the Expired bucket the user can delete a task. No confirmation is asked: the task is deleted at once and an undo toast is shown. Undoing restores the task into the Expired bucket with its marking.
+- Undo toast timing is as defined in the Buckets and Tasks FSD ("Undo toasts"): 6 seconds, or until the user's next action while VoiceOver or Switch Control is running.
 - There is no "delete all" or other bulk action.
 
 ### 3.8 Deleting buckets
@@ -101,12 +103,12 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-4: Given a task has a deadline of today or later, when the user views the Expired bucket, then that task is not in it.
 - AC-5: Given a task has moved to the Expired bucket, when the user views it there, then it shows a plain-text label such as "Due 3 days ago", distinct from tasks that have not expired, with no colour change.
 - AC-6: Given a task in the Expired bucket, when the user views it, then its title, effort in hours, deadline type, the deadline date that passed and its original bucket's name are shown and unchanged.
-- AC-7: Given the app was closed when a task's deadline passed, when the user next opens the app, then the task is in the Expired bucket.
+- AC-7: Given the app was closed or in the background when a task's deadline passed, when the user next opens the app or returns to it, then the task is in the Expired bucket.
 - AC-8: Given a task moves to the Expired bucket, when it does, then no notification is sent to the user.
 - AC-9: Given an expired task, when the user extends its deadline to today or a later date, then the task leaves the Expired bucket, returns to its original bucket with the new deadline date, and its title, effort and bucket are unchanged.
 - AC-10: Given an expired task, when the user tries to extend its deadline to a date before today, then the task is unchanged and the user is told the date must be today or later.
 - AC-11: Given an expired task, when the user deletes it, then the task is removed from the Expired bucket at once, with no confirmation question, and an undo toast is shown.
-- AC-12: Given the user just deleted an expired task, when they use the undo toast, then the task is back in the Expired bucket, unchanged.
+- AC-12: Given the user just deleted an expired task, when they use the undo toast within its window (6 seconds, or until the next action while VoiceOver or Switch Control is running), then the task is back in the Expired bucket, unchanged.
 - AC-13: Given tasks in the Expired bucket, when the user does not act on them, then the app does not extend, delete, complete or move them on its own.
 - AC-14: Given the user acts on one expired task, when the action completes, then no other task is changed.
 - AC-15: Given an extended task whose new deadline passes while it is still not done, when its deadline day ends, then the task moves to the Expired bucket again.
@@ -136,7 +138,11 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-39: Given an expired task, when the user edits its title or effort and saves, then the new values are shown, the task stays in Expired with its deadline unchanged, and an empty title or an effort outside 1 to 10 is not accepted.
 - AC-40: Given an expired task, when the user looks for a way to change its bucket or its deadline other than by extending, then none is offered in the Expired bucket.
 - AC-41: Given the user just marked an expired task done, when they use the undo toast, then the task is back in the Expired bucket, unchanged and not done.
-- AC-42: Given a user-created bucket holding expired tasks was deleted, when the user undoes the deletion within 6 seconds, then the bucket is restored and its expired tasks are back in the Expired bucket.
+- AC-42: Given a user-created bucket holding expired tasks was deleted, when the user undoes the deletion within the undo window (6 seconds, or until the next action while VoiceOver or Switch Control is running), then the bucket is restored and its expired tasks are back in the Expired bucket.
+- AC-43: Given VoiceOver or Switch Control is running, when an undo toast appears after deleting an expired task or marking it done, then it stays until the user's next action instead of timing out; given neither is running, then it stays for 6 seconds.
+- AC-44: Given the app stays open in the foreground, when local midnight ends a task's deadline day, then the task moves to the Expired bucket at that moment and open screens (My Buckets, My Sprint, the Expired bucket) show it, without the user leaving the app.
+- AC-45: Given the app was in the background across one or more midnights, when the user returns to it, then tasks whose deadline day has ended are in the Expired bucket, as if the app had just opened.
+- AC-46: Given an expired task is extended to a date inside the current sprint, when the extension is saved, then the optional "Add to this sprint?" offer is shown; when it was ignored for that task and date, then it is not shown again for the same task and date.
 
 ## 5. Out of scope
 
@@ -156,6 +162,6 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the Expired bucket sitting first in My Buckets, editable title and effort, extending from today, deleting an expired task without confirmation (6-second undo toast), and done tasks outside a sprint.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the Expired bucket sitting first in My Buckets, editable title and effort, extending from today, deleting an expired task without confirmation (undo toast: 6 seconds, or until the next action with VoiceOver or Switch Control), done tasks outside a sprint, returning to the foreground counting as the app opening, and dates being re-evaluated at local midnight while the app is open.
 
 Still open: None open.

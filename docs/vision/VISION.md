@@ -5,7 +5,7 @@ Status: Approved
 Source: product concept provided by the product owner (2026-12-24). The app is named TodoSoon in the concept.
 
 ## One-liner
-Keep every todo in a bucket, pull what matters into a sprint, and TodoSoon makes sure nothing ends without you noticing.
+Keep every todo in a bucket, pull what matters into a sprint, and TodoSprint makes sure nothing ends without you noticing.
 
 ## Problem
 Personal todo lists grow endlessly. Everything sits in one place with no sense of "what am I doing now" versus "what can wait". Deadlines slip because nothing brings them up at the right moment, and alarm-style reminders get ignored. Work teams solved this with sprints, but personal todo apps don't offer them.
