@@ -51,7 +51,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - It is not carried at the end of a sprint, because it is no longer in the sprint.
 
 ### 3.4 Visual marking
-- Each expired task is marked with a text label such as "Overdue 3 days" plus a colour change, so the marking does not rely on colour alone.
+- Each expired task is marked with a neutral plain-text label such as "Due 3 days ago". There is no colour change, no red and no banner, so the marking never relies on colour.
 - The label counts whole days since the deadline date.
 - Firm tasks also carry their "Firm" label.
 
@@ -99,7 +99,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-2: Given a task with deadline type none (Someday), when any amount of time passes, then it does not move to the Expired bucket.
 - AC-3: Given a task that is done, when its deadline date passes, then it does not move to the Expired bucket.
 - AC-4: Given a task has a deadline of today or later, when the user views the Expired bucket, then that task is not in it.
-- AC-5: Given a task has moved to the Expired bucket, when the user views it there, then it shows a text label such as "Overdue 3 days" and a colour change, distinct from tasks that have not expired.
+- AC-5: Given a task has moved to the Expired bucket, when the user views it there, then it shows a plain-text label such as "Due 3 days ago", distinct from tasks that have not expired, with no colour change.
 - AC-6: Given a task in the Expired bucket, when the user views it, then its title, effort in hours, deadline type, the deadline date that passed and its original bucket's name are shown and unchanged.
 - AC-7: Given the app was closed when a task's deadline passed, when the user next opens the app, then the task is in the Expired bucket.
 - AC-8: Given a task moves to the Expired bucket, when it does, then no notification is sent to the user.
@@ -116,7 +116,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-19: Given the user extended or deleted expired tasks, when the app is closed and reopened, then those changes are still applied and the remaining tasks are still in the Expired bucket.
 - AC-20: Given an extension or deletion cannot be saved, when the user is told of the failure, then the task is unchanged and the user can retry without re-entering the date.
 - AC-21: Given the Expired bucket is shown in My Buckets, when the user tries to rename or delete the bucket itself, then this is not possible.
-- AC-22: Given an expired task is marked by a colour change, when the user views it, then the same information is also conveyed by the text label, so colour alone is never the only signal.
+- AC-22: Given an expired task, when the user views it, then it is marked by the text label alone, so no information depends on colour.
 - AC-23: Given a task in the active sprint passes its deadline undone, when its deadline day ends, then it leaves the sprint and is in the Expired bucket, is not listed in the Sprint check, and is not marked done.
 - AC-24: Given the Expired bucket holds tasks, when the user opens My Buckets, then a count badge on the bucket shows the number of expired tasks.
 - AC-25: Given an expired task, when the user extends it, then they can choose "+1 day", "+1 week" or a date from a date picker, and the app does not suggest a date on its own.
@@ -130,7 +130,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-33: Given the device clock or time zone changes, when the app is opened, then no task returns from the Expired bucket because of the change.
 - AC-34: Given the user acts on the last expired task, when the action completes, then the Expired bucket is no longer shown in My Buckets.
 - AC-35: Given the user creates or edits a task, when they enter a deadline in the past, then it cannot be entered, so a task never starts in the Expired bucket.
-- AC-36: Given a task whose deadline is today, when today has not ended, then it is not expired; when the next day begins, then it is expired and labelled as overdue.
+- AC-36: Given a task whose deadline is today, when today has not ended, then it is not expired; when the next day begins, then it is expired and labelled with how long ago it was due.
 - AC-37: Given today is Wed 9 Jan and an expired task was due Mon 7 Jan, when the user chooses "+1 day", then the new deadline is Thu 10 Jan; when the user chooses "+1 week", then it is Wed 16 Jan (counted from today, not from the old deadline).
 - AC-38: Given the Expired bucket is shown in My Buckets together with user-created buckets, when the user views the list, then the Expired bucket is the first entry and the user-created buckets follow in creation order.
 - AC-39: Given an expired task, when the user edits its title or effort and saves, then the new values are shown, the task stays in Expired with its deadline unchanged, and an empty title or an effort outside 1 to 10 is not accepted.

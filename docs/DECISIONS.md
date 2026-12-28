@@ -56,3 +56,18 @@ Entries marked *(concept)* come from the product concept the product owner provi
 | 2026-12-28 | Minimum platform is iOS 26 (Swift 6 language mode, strict concurrency, local-only SwiftData). *(arch, from docs/arch/PATTERNS.md)* | Product owner's architecture decision, recorded in PATTERNS.md. |
 | 2026-12-28 | iCloud sync (SyncManager, CloudSyncService via CloudKit) is deferred to V2; persistence models stay CloudKit-compatible. *(arch, from docs/arch/PATTERNS.md)* | Matches the V1 cut line; keeps the later move to sync cheap. |
 | 2026-12-28 | Notifications (NotificationManager, LocalNotificationService) are deferred to V2; V1 suggestions are in-app only and produced so V2 notifications can reuse them. *(arch, from docs/arch/PATTERNS.md)* | Matches the V1 cut line and the in-app prompt decision. |
+
+## 2026-12-28 — Minimum iOS 26
+Why: latest SwiftUI/SwiftData/Observation APIs, no back-compat cost; personal-use app first.
+
+## 2026-12-28 — Sync deferred to V2
+Why: biggest technical risk; V1 validates buckets/effort/sprints locally first. Models stay CloudKit-compatible to avoid a migration later.
+
+## 2026-12-28 — Notifications deferred to V2
+Why: V1 proves suggestion logic in-app before interrupting the user. 90% prompt is in-app only in V1.
+
+## 2026-12-28 — Architecture: CoreInteractor + per-screen protocols
+Why: narrow, mockable interface per ViewModel; one object graph. See docs/arch/PATTERNS.md.
+
+## 2026-12-28 — Expired tasks use neutral wording
+Why: the app's feel is calm and neutral about missed deadlines. Expired tasks show a plain-text label such as "Due 3 days ago", with no colour change, no red and no banner. This replaces the earlier decision of an "Overdue 3 days" label plus a colour change, and the Expired bucket FSD was reworded to match.
