@@ -15,7 +15,7 @@ The feel and UX principles for V1. They serve the vision principles: suggest don
 1. The app opens on My Sprint. My Buckets is reachable in one tap.
 2. Adding a task: the title field is focused when the sheet opens, and effort, deadline type and bucket are shown as chips that are already defaulted. Saving takes at most 2 taps after the sheet opens, not counting typing.
 3. Every sprint action (create a task, done, carry, send back to bucket) takes at most 2 taps from My Sprint.
-4. UI uses standard iOS 26 components. No custom control replaces a system one that does the same job. The only custom visual elements are sprint-specific ones, drawn with system materials and colours. One exception: the undo toast, built only from system glass, type and buttons, because it must work above sheets and when a screen closes.
+4. UI uses standard iOS 26 components. No custom control replaces a system one that does the same job. The only custom visual elements are sprint-specific ones, drawn with system materials and colours. Two exceptions, both built only from system glass, type and buttons: the undo toast, because it must work above sheets and when a screen closes; and the short confirmation bar shown after extending an expired task.
 5. Expired tasks are worded neutrally ("Due 3 days ago"), in plain text. They never use red, a banner, an alert or a modal.
 6. Accessibility, checked in tests:
    - all Dynamic Type sizes, including accessibility sizes, without truncating task titles;

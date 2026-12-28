@@ -7,6 +7,7 @@ Inputs (all verified "Status: Approved"): `docs/vision/VISION.md`, `docs/roadmap
 Revisions:
 - Revision 1: one fix pass against `docs/reviews/app-flow-ac-coverage.md`, `docs/reviews/app-flow-design-compliance.md` and `docs/reviews/app-flow-walkthrough.md`. Each Blocking and Should fix finding is listed in "Review disposition".
 - Revision 2: applies the product owner's decisions recorded in `docs/DECISIONS.md` (2026-12-28, "UX decisions D-1 to D-19" and "FSD changes P-1 to P-11"). Every decision is now shown only as the chosen option (section 7). The FSDs already carry P-1 to P-11; DESIGN.md rule 3 now reads "create a task" and rule 4 has an exception for the undo toast.
+- Revision 3: applies the accepted answers to Open points OP-1 to OP-3 (`docs/DECISIONS.md`, 2026-12-28, "Open points OP-1 to OP-3"). DESIGN.md rule 4 now also allows the short confirmation bar after extending (O-6). The FSDs carry the new ACs (BT AC-47, AC-48; SP AC-61, AC-62; PL AC-44; SC AC-48; EX AC-47 to AC-49), which are added to section 5.
 
 AC references use the FSD prefix: `BT AC-1`, `SP AC-1`, `PL AC-1`, `SC AC-1`, `EX AC-1`.
 
@@ -58,7 +59,7 @@ App launch
 
 ### 1.3 Presentation rules
 - **Sheets** for focused, short tasks: Task editor (new and edit), Expired task details, Add tasks picker (from My Sprint), Wrap-up flow, Sprint settings, Bucket name, Extend. Every sheet has a Cancel, Close or Done button, so none blocks the user. The only exception is Onboarding, which cannot be skipped (SP AC-1).
-- **No sheet opens on top of another sheet.** Inside a sheet, a further step is pushed onto that sheet's own NavigationStack (the picker inside the Wrap-up flow; Extend inside Expired task details) or shown inline (the deadline calendar inside the Task editor).
+- **No sheet opens on top of another sheet.** Inside a sheet, a further step is pushed onto that sheet's own NavigationStack (the picker inside the Wrap-up flow; Extend inside Expired task details) or shown inline (the deadline calendar inside the Task editor). When a task expires while its edit sheet is open, that same sheet changes its content to Expired task details; no second sheet opens (OP-3, S-12).
 - **Push** (NavigationStack) for browsing: My Buckets to Bucket detail and to Expired.
 - **Confirmation dialog** (system `confirmationDialog`) for exactly three things:
   - the pull-in choice ("Add to this sprint" / "Add to next sprint", O-3), which uses the dialog as a system action chooser rather than a confirmation;
@@ -67,10 +68,10 @@ App launch
   - Nothing else asks for confirmation: deleting a task never does (BT 3.2, EX 3.7). The system "Cancel" button is always present and is not an extra choice.
 - **Alert** only for save failures (BT 3.5, SP 3.6, PL 3.8, SC 3.6, EX 3.11), see O-5. Any text the user typed stays in the sheet.
 - **Transient bars.** Three kinds, all drawn only with system glass material, system type and system `Button`s, and all hosted in one app-level overlay above every screen and sheet:
-  - O-1 undo toast, covered by the DESIGN rule 4 exception (D-16 A);
+  - O-1 undo toast, covered by the first DESIGN rule 4 exception (D-16 A);
   - O-2 "Add to this sprint?" offer, a sprint-specific element (D-4 A);
-  - O-6 extend confirmation, with no Undo (D-19 B; see Open point OP-1).
-- **Expired tasks:** nothing announces that a task expired. There is no red, no banner, no alert and no modal about a task having expired (DESIGN rule 5). Sheets and alerts on Expired screens are only ones the user starts (Extend, details) or save-failure alerts. No control on an Expired screen is red: the Delete swipe and the Delete buttons there use a neutral system tint (see S-10, 6.2 item 1).
+  - O-6 extend confirmation, with no Undo (D-19 B), covered by the second DESIGN rule 4 exception, the short confirmation bar after extending (OP-1).
+- **Expired tasks:** nothing announces that a task expired. There is no red, no banner, no alert and no modal about a task having expired (DESIGN rule 5). Sheets and alerts on Expired screens are only ones the user starts (Extend, details) or save-failure alerts; the one exception is an edit sheet the user already had open, which switches in place to Expired task details without any message (OP-3). No control on an Expired screen is red: the Delete swipe and the Delete buttons there use a neutral system tint (see S-10, 6.2 item 1).
 
 ### 1.4 Toolbar map
 | View | Leading | Trailing |
@@ -124,6 +125,7 @@ flowchart TD
     EXP -- Extend --> EXT[S-11 Extend sheet]
     EXP -- task row --> EXD[S-12 Expired task details sheet]
     EXD -- Extend, pushed --> EXTP[S-11 Extend inside S-12]
+    EDE -. task expires while open, same sheet .-> EXD
 ```
 
 ---
@@ -234,7 +236,7 @@ There is no card for this-sprint planning on any day (SP AC-60, PL AC-27, PL AC-
 - **Last day:** "Day 14 of 14, last day Sat 12 Jan" (SP AC-45).
 - **New sprint after rollover:** the Done section is cleared (SP AC-32), carried tasks show "Carried…", and Next sprint tasks have moved into This sprint (SC AC-7).
 - **Opened after missed sprints:** the same as rollover. No screen about the missed sprints is shown (SP AC-41). Undecided unfinished tasks are carried once and marked "Carried"; tasks that were in a passed sprint's Next sprint section are in This sprint without a "Carried" mark (SP AC-57, SC AC-35). Each missed sprint used the length in force when it began; a length change made before the absence applies to every sprint after the one it was made in (SP 3.2).
-- **A task expired while in the sprint:** it is simply gone from the list, with no message (SP AC-36). With the app open, this happens at local midnight (SP AC-55).
+- **A task expired while in the sprint:** it is simply gone from the list, with no message (SP AC-36). With the app open, this happens at local midnight (SP AC-55). If the user has that task's edit sheet open, the task still leaves the list, and the sheet switches in place to S-12 with the typed text kept (SP AC-62; see S-12 "Switched in place").
 - **Save error:** O-5.
 
 ### S-03 Wrap-up flow (sheet, one NavigationStack)
@@ -291,7 +293,7 @@ Top to bottom (next-sprint mode / this-sprint mode):
 - it was not skipped for this sprint (PL AC-7, AC-20).
 
 Behaviour:
-- "Add" puts the task in the planned sprint and shows the undo toast "Added to next sprint" / "Added to this sprint" with "Undo". Undo puts it back among the suggestions (PL AC-23, AC-42).
+- "Add" puts the task in the planned sprint and shows the undo toast "Added to next sprint" / "Added to this sprint" with "Undo". Undo puts it back among the suggestions (PL AC-23, AC-42). With VoiceOver or Switch Control running, closing planning does not end that toast (PL AC-44; O-1 timing).
 - "Skip" removes the row; the task is not suggested again for that sprint (PL AC-7, AC-20).
 - Leaving with suggestions untouched counts as skipping them; nothing is added (PL AC-8).
 
@@ -358,7 +360,7 @@ States:
 - **Firm or Soft with no date:** the deadline section opens on the calendar, with the note "Pick a date for a Firm or Soft deadline." (BT AC-9).
 - **Chosen date now in the past** (the day changed while the sheet was open): on save, "Pick today or a later date." (BT AC-24). The text is kept.
 - **No bucket exists:** the bucket chip is replaced by an inline field "New bucket name", prefilled with "Inbox" and editable, so the title is still the only thing the user must type (DESIGN anti-goal "no required fields beyond the title"). Saving creates the bucket, then the task (BT AC-30, SP 3.6). The bucket name rules and messages of S-09 apply.
-- **The task being edited expired while the sheet was open:** see Open point OP-3.
+- **The task being edited expired while the sheet was open** (edit mode only; at local midnight, or on return to the app with the sheet open): the sheet switches in place to S-12, Expired task details. The typed title and the chosen effort are kept, unsaved; nothing typed is lost (OP-3; BT AC-48, SP AC-62, EX AC-48). The full behaviour is in S-12 "Switched in place". A new-task sheet is never affected, because its task does not exist yet.
 - **Save error:** O-5 text variant (BT AC-20, SP AC-29).
 - **After save:** the O-2 offer when it applies.
 
@@ -435,7 +437,7 @@ Row actions:
 
 States:
 - **Populated.**
-- **Last task handled:** pop to S-07. The Expired row disappears, and undo brings both back; the toast stays visible across the pop because it is hosted above all screens (EX AC-34, 3.9).
+- **Last task handled:** pop to S-07. The Expired row disappears, and undo brings both back; the toast stays visible across the pop because it is hosted above all screens (EX AC-34, 3.9). With VoiceOver or Switch Control running, the pop does not end the toast, because changing screens is not a data change (EX AC-47; O-1 timing).
 - **Day change while open:** at local midnight newly expired tasks appear and labels advance by a day (EX AC-44).
 - **Save error:** O-5 action variant, task unchanged (EX AC-20).
 
@@ -470,16 +472,28 @@ Top to bottom:
 - Validation is the same as in S-05. Cancelling with unsaved typed text shows O-7 (D-17 A).
 - After "Mark done" or "Delete" the sheet closes and the undo toast shows over S-10 (or S-07 if it was the last task).
 
+**Switched in place** (OP-3; BT AC-48, SP AC-62, EX AC-48, AC-49). When the task open in S-05 edit mode expires, at local midnight or on return to the app with the sheet open:
+- The same sheet changes its content to S-12. It does not close, reopen or slide; no second sheet opens. With Reduce Motion the change is a cross-fade.
+- Kept: the title text and the effort as the user left them, still unsaved. If the title field had focus, it keeps focus and the keyboard stays up, so typing continues.
+- Not kept: unsaved deadline and bucket changes. Those rows now show the task's saved deadline and bucket, read-only, because an expired task's deadline changes only by extending (EX 3.6, EX AC-49) and its bucket does not change (EX AC-40). An open inline deadline calendar collapses.
+- The edit-mode buttons ("Mark done", "Send back to bucket", "Add to sprint") are replaced by S-12's "Extend…", "Mark done" and "Delete" (neutral tint). "Extend…" is the only way to change the deadline: +1 day, +1 week or a date from today on (EX AC-49).
+- "Save" saves the title and effort; the task stays in Expired (EX AC-39). "Cancel" with unsaved changes shows O-7 "Discard your changes?", as before.
+- Nothing announces that the task expired: no message, banner, alert or spoken announcement (DESIGN rule 5). For VoiceOver the app posts a layout change, not an announcement; focus stays on the same element if it still exists (the title field or the effort chip), otherwise it moves to the sheet's first element. The read-only deadline row reads like the S-10 row ("Firm, Mon 7 Jan, Due yesterday").
+- Closing the sheet returns to the screen it was opened from (S-02, S-07 or S-08). The task is no longer listed there; it is in S-10. After "Mark done" or "Delete", the undo toast shows over that screen.
+- If an O-5 alert or O-7 dialog is showing at that moment, it stays; after it is dismissed the sheet shows S-12. If an O-5 "Try Again" then succeeds, only the title and effort are saved.
+
 ### Overlays
 - **O-1 Undo toast** (D-16 A, DESIGN rule 4 exception):
   - Built only from system glass material, system type and a system `Button` "Undo".
   - Copy: "Deleted “Call bank”", "Deleted “Work” and 5 tasks", "Added to next sprint", "Added to this sprint", "Marked done", each with "Undo".
   - The text wraps onto as many lines as needed at every text size; a task or bucket title is never truncated (DESIGN rule 6). The capsule becomes a rounded rectangle when it wraps.
   - **Placement:** hosted in an app-level overlay above every screen and sheet. It sits just above the bottom-most bar of whatever is frontmost: the tab bar, or a sheet's bottom toolbar (for example "Next: plan next sprint" in S-03a), or the bottom safe area when a sheet has no bottom toolbar. It never covers that bar. It stays in place when the user switches tabs, pushes or pops a screen, or opens or closes a sheet, so an undo raised before the Wrap-up sheet opened stays reachable while it is open (SC AC-42, AC-45).
-  - **Several at once (D-12 A):** each action gets its own toast with its own "Undo" and its own window. A later action never ends an earlier window (BT AC-32). The newest toast sits nearest the bottom bar and older ones move up. At most three toasts are visible; older live ones collapse into one line "2 more" above them, which expands on tap (VoiceOver label "2 more undo actions, button").
-  - **Timing** (BT 3.2 "Undo toasts", P-3):
+  - **Several at once (D-12 A):** each action gets its own toast with its own "Undo" and its own window. With no assistive technology running, a later action never ends an earlier window (BT AC-32). While VoiceOver or Switch Control is running, the next action that changes data ends every live toast (see Timing); the action's own new toast, if it has one, then shows alone. The newest toast sits nearest the bottom bar and older ones move up. At most three toasts are visible; older live ones collapse into one line "2 more" above them, which expands on tap (VoiceOver label "2 more undo actions, button").
+  - **Timing** (BT 3.2 "Undo toasts", P-3, OP-2):
     - normally 6 seconds per toast (BT AC-32; SP AC-53);
-    - while VoiceOver or Switch Control is running, a toast stays until the user's next action (BT AC-43, SP AC-53, PL AC-42, SC AC-45, EX AC-43). What counts as "the user's next action" is Open point OP-2.
+    - while VoiceOver or Switch Control is running, a toast stays until the user's next action that changes data (BT AC-43, AC-47; SP AC-53, AC-61; PL AC-42, AC-44; SC AC-45, AC-48; EX AC-43, AC-47).
+      - Actions that change data, and so end the toast: creating, editing and saving, deleting, marking done or not done, adding to a sprint, sending back to a bucket, carrying, skipping a suggestion, extending, renaming or deleting a bucket, changing the sprint length, and tapping another toast's "Undo" (BT 3.2).
+      - Actions that do not end it: moving VoiceOver or Switch Control focus, scrolling, switching tabs, pushing or popping a screen, opening or closing a sheet (including the Wrap-up flow and planning), opening a menu or dialog and cancelling it, and typing in a field before saving. So Undo stays reachable after the last Expired task pops S-10 (EX AC-34), after leaving the check or planning (SC AC-48, PL AC-44), and across a tab switch (SP AC-61).
     - This applies to every toast above, including "Marked done" and "Added to next sprint" / "Added to this sprint".
   - **Accessibility:** VoiceOver announces the toast text and "Undo available" as a high-priority announcement, and the Undo button is reachable by swiping. The Undo button is at least 44pt tall.
   - **Day change:** if the day changes before Undo is tapped, Undo restores the task to where it belongs today; a task whose deadline has passed is restored into Expired (EX 3.2).
@@ -487,7 +501,7 @@ Top to bottom:
   - Copy after the Task editor: "Due Thu 10 Jan, inside this sprint." with the button "Add to this sprint". After Extend: "Back in Work, due Thu 10 Jan, inside this sprint." with the same button (S-11).
   - Shown only when a Firm or Soft deadline was newly set or changed by the save, falls from today to the sprint's last day, and the task is in no sprint (BT AC-39, AC-40; SP AC-50; EX AC-46).
   - Ignoring it changes nothing. Once ignored, it is not shown again for the same task and deadline, even if the task is saved again (BT AC-44); it can appear again after the deadline is changed to another date inside the sprint (BT AC-45).
-  - It disappears after 6 seconds or on the user's next action; while VoiceOver or Switch Control is running it stays until the next action, as O-1 does. "Add to this sprint" is announced as a button and is at least 44pt tall.
+  - It disappears after 6 seconds or on the user's next action that changes data; while VoiceOver or Switch Control is running it stays until that action, as O-1 does. "Next action" has the same meaning as in O-1 timing: moving focus or changing screens does not end it. "Add to this sprint" is announced as a button and is at least 44pt tall.
   - It is shown above any live undo toasts and never replaces one. It is a sprint-specific element, so DESIGN rule 4 allows it.
 - **O-3 Pull-in choice:** a confirmation dialog titled "Add to sprint" with "Add to this sprint", "Add to next sprint" and the system "Cancel" (BT AC-38, SP AC-43). Cancel is not a third choice; exactly two choices are offered.
 - **O-4 Delete bucket confirmation:** a confirmation dialog titled "Delete “Work”?".
@@ -498,7 +512,7 @@ Top to bottom:
   - Typed text (task editor, bucket name, expired task edit): "Your changes are still here. Try again."
   - An action with no typed text (done, delete, send back, carry, add, skip, extend quick option, length change): "Nothing was changed. Try again." (EX 3.11).
   - A chosen date (Extend "Choose a date"): "Your date is still selected. Try again." (EX AC-20).
-- **O-6 Extend confirmation** (D-19 B): a short glass bar with no button, built like O-1. Copy "Back in Work, due Wed 16 Jan." or "Back in Work, no deadline." Same placement and timing as O-2. VoiceOver announces it. See Open point OP-1 for its standing under DESIGN rule 4.
+- **O-6 Extend confirmation** (D-19 B): a short glass bar with no button, built like O-1 from system glass, type and layout only. Copy "Back in Work, due Wed 16 Jan." or "Back in Work, no deadline." Same placement and timing as O-2. VoiceOver announces it. DESIGN rule 4 allows it by name: its second exception is the short confirmation bar shown after extending an expired task (OP-1).
 - **O-7 Discard typed text** (D-17 A): a confirmation dialog.
   - New task with a title typed: title "Discard this task?", buttons "Discard" (destructive) and "Keep Editing".
   - Edit mode or S-12 with unsaved changes: title "Discard your changes?", buttons "Discard Changes" (destructive) and "Keep Editing".
@@ -514,16 +528,17 @@ Top to bottom:
   - Open screens at evaluation:
     - S-01: the row dates recompute (2.1 step 8).
     - S-03: closes if the sprint it is about has ended (S-03); otherwise its lists update. S-03b also closes if its mode for the day has changed (this-sprint mode after day 2).
-    - S-05 and S-12: the calendar limit becomes the new today; a chosen date now in the past is caught on save (S-05 states). A task being edited that has just expired: OP-3.
+    - S-05 and S-12: the calendar limit becomes the new today; a chosen date now in the past is caught on save (S-05 states).
+    - S-05 in edit mode, when the task being edited has just expired: the sheet switches in place to S-12 and keeps the typed title and effort (OP-3; BT AC-48, SP AC-62, EX AC-48, AC-49; S-12 "Switched in place"). The screen behind it updates as usual: the task leaves S-02 or S-08 and appears in S-10.
     - S-11: quick option dates and the calendar limit are recomputed.
-    - O-1: see "Day change" in O-1.
+    - O-1: see "Day change" in O-1. A date evaluation is not a user action, so it does not end a toast held by VoiceOver or Switch Control.
 
 ### App-wide accessibility (DESIGN rule 6)
 Feature UX docs inherit these rules.
 - **Dynamic Type:** every screen scrolls at accessibility sizes. Task titles are never truncated in rows, the check, the picker, suggestions, toasts, bars or the editor field. Chips, card buttons, check choices, onboarding rows and section headers wrap; button groups stack vertically at accessibility sizes.
-- **VoiceOver:** every control has a label; icon-only toolbar buttons use the labels in 1.4. Repeated per-row buttons include the task title ("Carry to next sprint, Call bank"; "Add, Call bank"). Swipe and context-menu actions are also exposed as custom actions. Rows that leave a list after an action are announced ("Call bank, marked done").
+- **VoiceOver:** every control has a label; icon-only toolbar buttons use the labels in 1.4. Repeated per-row buttons include the task title ("Carry to next sprint, Call bank"; "Add, Call bank"). Swipe and context-menu actions are also exposed as custom actions. Rows that leave a list after an action are announced ("Call bank, marked done"). Undo toasts stay until an action that changes data; moving focus never ends them (O-1 timing). An edit sheet that switches to S-12 keeps focus where it was and is not announced (S-12).
 - **Touch targets:** at least 44 × 44pt for the done button, the card and its "Not now" button, the compact card row, "Add" and "Skip" in planning, the three check choices, the chips, the onboarding and settings rows, the quick options in Extend, the toast "Undo", the "2 more" line, the O-2 button, and every toolbar button.
-- **Reduce Motion:** toasts and bars fade in and out instead of sliding; rows leaving a list cross-fade; the card changes state without movement; system sheet and tab transitions are left to the system.
+- **Reduce Motion:** toasts and bars fade in and out instead of sliding; rows leaving a list cross-fade; the card changes state without movement; an edit sheet switching to S-12 cross-fades; system sheet and tab transitions are left to the system.
 - **Increase Contrast and Reduce Transparency:** the glass elements (toasts, O-2, O-6, chips, the onboarding button) use the system glass, which already adapts; with Reduce Transparency they fall back to an opaque system grouped background with a system separator outline. The tab bar is the system one. All text uses system label colours.
 - **Colour:** nothing relies on colour alone (Firm and Soft are text, done is a symbol change, badges are text, selection is a checkmark).
 - **Glass layering:** glass is used only for controls and transient bars, never for content rows. Toasts and bars sit above the tab bar, not over it, so glass is never layered on glass.
@@ -565,7 +580,7 @@ flowchart TD
     OF -- Ignored or timed out --> DONE
 ```
 
-The same flow applies to editing (S-05 in edit mode); O-2 then appears only if the save changed the deadline (BT AC-39, AC-44, AC-45).
+The same flow applies to editing (S-05 in edit mode); O-2 then appears only if the save changed the deadline (BT AC-39, AC-44, AC-45). If the task being edited expires while the sheet is open, the sheet switches in place to S-12 (4.4).
 
 ### 4.2 Pull existing tasks in
 
@@ -706,11 +721,14 @@ flowchart TD
     DL -- Undo --> D
     Z -- Yes --> POP[Pop to My Buckets, Expired row hidden<br/>toasts and bars stay visible]
     Z -- No --> D
+    B -- Its edit sheet was open --> SW[Same sheet switches in place to S-12<br/>typed title and effort kept<br/>no message]
+    SW -- Extend --> X
+    SW -- Save title or effort --> ED
 ```
 
 ### 4.5 Sprint rollover and missed sprints (no screens)
 Rollover produces no new screen. At local midnight with the app open, or at the first launch or return to the app on or after the new sprint's first day (SP AC-54, AC-55):
-1. Expired tasks leave all sprints.
+1. Expired tasks leave all sprints. If one of them is open in an edit sheet, that sheet switches in place to S-12 and keeps the typed text (SP AC-62).
 2. Undecided unfinished tasks are carried, once, and marked "Carried".
 3. The Done section clears.
 4. Next sprint tasks become This sprint. When several sprints passed unseen, tasks that were in a passed sprint's Next sprint section also move into the current sprint, without a "Carried" mark (SP AC-57, SC AC-35).
@@ -722,7 +740,7 @@ Rollover produces no new screen. At local midnight with the app open, or at the 
 
 ## 5. AC coverage table
 
-Every AC of the five FSDs, as updated for P-1 to P-11, is mapped to the screen or state that covers it. "Global" means an app-wide behaviour with no dedicated UI: such ACs are not violated by the flow, and are verified by tests rather than by a screen.
+Every AC of the five FSDs, as updated for P-1 to P-11 and OP-1 to OP-3, is mapped to the screen or state that covers it. "Global" means an app-wide behaviour with no dedicated UI: such ACs are not violated by the flow, and are verified by tests rather than by a screen.
 
 ### 5.1 Buckets and Tasks (BT)
 | AC | Covered by |
@@ -769,10 +787,12 @@ Every AC of the five FSDs, as updated for P-1 to P-11, is mapped to the screen o
 | BT AC-40 | O-2 suppression rules (no deadline, after sprint, already in sprint) |
 | BT AC-41 | S-05 bucket default: first remaining bucket in creation order (from S-02 and S-07) |
 | BT AC-42 | S-08 Next sprint badge rows have no done button or "Mark done"; S-05 edit mode for a Next sprint task has no "Mark done"; S-02 Next sprint section |
-| BT AC-43 | O-1 timing with VoiceOver or Switch Control (until the next action; see OP-2) |
+| BT AC-43 | O-1 timing with VoiceOver or Switch Control: until the next action that changes data |
 | BT AC-44 | O-2 not shown again for the same task and deadline |
 | BT AC-45 | O-2 shown again after the deadline changes to another date inside the sprint |
 | BT AC-46 | S-02 Done section: checkmark un-does; row tap opens S-05 edit mode, done state unchanged |
+| BT AC-47 | O-1 timing with VoiceOver or Switch Control: moving focus or changing screens keeps the toast; a data change ends it |
+| BT AC-48 | S-05 "expired while the sheet was open" state → S-12 "Switched in place", typed text kept; Global states |
 
 ### 5.2 Sprints (SP)
 | AC | Covered by |
@@ -829,7 +849,7 @@ Every AC of the five FSDs, as updated for P-1 to P-11, is mapped to the screen o
 | SP AC-50 | O-2 after save; not repeated for the same task and deadline |
 | SP AC-51 | S-02 wrap-up card compact row at the top |
 | SP AC-52 | S-02 Next sprint rows have no done button; S-08 Next sprint badge rows; S-05 edit mode; done button after the sprint starts |
-| SP AC-53 | O-1 timing (6 s, or until the next action with VoiceOver or Switch Control), all toasts |
+| SP AC-53 | O-1 timing (6 s, or until the next action that changes data with VoiceOver or Switch Control), all toasts |
 | SP AC-54 | Global date evaluation on return from the background; 4.5 |
 | SP AC-55 | Global date evaluation at local midnight; open screens update; 4.5 |
 | SP AC-56 | S-05 bucket default from S-02 after the last used bucket is deleted |
@@ -837,6 +857,8 @@ Every AC of the five FSDs, as updated for P-1 to P-11, is mapped to the screen o
 | SP AC-58 | 4.3 card appears later in the check period; lifecycle Hidden → Full |
 | SP AC-59 | 4.3 compact card with "Nothing left to decide."; S-03 start rule 3 |
 | SP AC-60 | 1.4 More menu "Plan this sprint" on days 1–2 of a sprint after the first, no card; "Plan next sprint" otherwise |
+| SP AC-61 | O-1 timing with VoiceOver or Switch Control: tab switches and screen changes keep every toast, including "Marked done" and "Added to next sprint" |
+| SP AC-62 | S-02 "A task expired while in the sprint" state; S-05 → S-12 "Switched in place" at local midnight, typed text kept; Global states; 4.5 step 1 |
 
 ### 5.3 Sprint Planning (PL)
 | AC | Covered by |
@@ -882,8 +904,9 @@ Every AC of the five FSDs, as updated for P-1 to P-11, is mapped to the screen o
 | PL AC-39 | S-03b total line excludes undecided tasks; grows at rollover (4.5) |
 | PL AC-40 | 4.3 card appears later in the check period, full state |
 | PL AC-41 | 4.3 compact card with "Nothing left to decide."; S-03b "All handled" |
-| PL AC-42 | O-1 timing after "Add" (6 s, or until the next action with VoiceOver or Switch Control) |
+| PL AC-42 | O-1 timing after "Add" (6 s, or until the next action that changes data with VoiceOver or Switch Control) |
 | PL AC-43 | Global date evaluation (return and midnight); S-03b live updates and mode change |
+| PL AC-44 | S-03b "Add" behaviour + O-1 timing: closing planning does not end the toast with VoiceOver or Switch Control; a data change does |
 
 ### 5.4 Sprint Check (SC)
 | AC | Covered by |
@@ -932,9 +955,10 @@ Every AC of the five FSDs, as updated for P-1 to P-11, is mapped to the screen o
 | SC AC-42 | O-1 hosted above the sheet; Undo while S-03a open; list restores |
 | SC AC-43 | 4.3 card appears later in the check period, full state |
 | SC AC-44 | 4.3 compact card; S-03a "Nothing left to decide." |
-| SC AC-45 | O-1 timing with VoiceOver or Switch Control while S-03a is open; list restores |
+| SC AC-45 | O-1 timing with VoiceOver or Switch Control while S-03a is open (until a data change); list restores |
 | SC AC-46 | Global date evaluation (return and midnight); 4.3 card appears |
 | SC AC-47 | S-02 Next sprint rows have no done button; S-08; S-05 edit mode |
+| SC AC-48 | O-1 placement and timing: leaving the check (Close) keeps the toast with VoiceOver or Switch Control; a data change ends it |
 
 ### 5.5 Expired Bucket (EX)
 | AC | Covered by |
@@ -981,12 +1005,15 @@ Every AC of the five FSDs, as updated for P-1 to P-11, is mapped to the screen o
 | EX AC-40 | S-12 read-only deadline and bucket; S-10 has no move action |
 | EX AC-41 | O-1 Undo after mark done → S-10 |
 | EX AC-42 | O-1 Undo after bucket delete → S-10 (window per O-1 timing) |
-| EX AC-43 | O-1 timing with VoiceOver or Switch Control after delete or mark done in S-10 / S-12 |
+| EX AC-43 | O-1 timing with VoiceOver or Switch Control after delete or mark done in S-10 / S-12 (until a data change) |
 | EX AC-44 | Global date evaluation at local midnight; S-07, S-02, S-10 update in place |
 | EX AC-45 | Global date evaluation on return from the background |
 | EX AC-46 | S-11 success → O-2 Extend form; not shown again for the same task and date |
+| EX AC-47 | O-1 timing with VoiceOver or Switch Control: focus moves and the pop from S-10 to S-07 keep the toast; a data change ends it |
+| EX AC-48 | S-12 "Switched in place" from S-05, typed text kept; S-05 state; Global states; 4.4 |
+| EX AC-49 | S-12 "Switched in place": deadline read-only, changed only through "Extend…" (S-11: +1 day, +1 week, a date from today) |
 
-Result: all 242 ACs (BT 46, SP 60, PL 43, SC 47, EX 46) map to a screen, overlay, state or global behaviour, with no partial mappings. One dependency: the assistive-technology timing ACs (BT AC-43, SP AC-53, PL AC-42, SC AC-45, EX AC-43) hold under either reading in Open point OP-2, but OP-2 decides whether VoiceOver users can reach Undo in practice.
+Result: all 251 ACs (BT 48, SP 62, PL 44, SC 48, EX 49) map to a screen, overlay, state or global behaviour, with no partial mappings and no open dependencies.
 
 ---
 
@@ -1004,20 +1031,24 @@ Result: all 242 ACs (BT 46, SP 60, PL 43, SC 47, EX 46) map to a screen, overlay
 9. **Planning total and undecided tasks.** Resolved by P-10 (PL AC-25, AC-39).
 10. **Next sprint tasks across missed sprints.** Resolved by P-11 (SP AC-57, SC AC-35).
 11. **DESIGN rule 3 and the picker.** Resolved by D-13 A: rule 3 now names "create a task".
-12. **DESIGN rule 4 and the undo toast.** Resolved by D-16 A: rule 4 now has an exception for the undo toast. The O-6 bar is not covered by it: Open point OP-1.
+12. **DESIGN rule 4 and the transient bars.** Resolved by D-16 A and OP-1: rule 4 now has two exceptions, the undo toast (O-1) and the short confirmation bar after extending an expired task (O-6). O-2 is sprint-specific and needs no exception.
+13. **"The user's next action" under VoiceOver and Switch Control.** Resolved by OP-2: only an action that changes data ends an undo toast; moving focus or changing screens does not (BT AC-47, SP AC-61, PL AC-44, SC AC-48, EX AC-47).
+14. **A task expiring while its edit sheet is open.** Resolved by OP-3: the sheet switches in place to S-12 and keeps the typed text (BT AC-48, SP AC-62, EX AC-48, AC-49).
 
 ### 6.2 Design notes (in force)
 1. **No red on Expired.** Rule 5 says expired tasks never use red. The Delete swipe, the context-menu Delete and the Delete button on Expired screens use a neutral system tint and no destructive role. Elsewhere (S-02, S-07, S-08, O-4, O-7) the system destructive red is kept as a standard component (rule 4).
 2. **"Carried 2 times" and the anti-goal "no guilt, no streaks".** The count is required (SP AC-40, SC AC-29). It is plain secondary text with no emphasis, and no message on repeated carries.
 3. **"No required fields beyond the title" when no bucket exists.** The inline bucket name field is prefilled with "Inbox", so the user still only has to type a title. Firm and Soft need a date (BT AC-9), but only after the user chooses that type.
-4. **Custom transient elements.** O-1 is covered by the rule 4 exception; O-2 is sprint-specific, which rule 4 allows; O-6 is OP-1.
+4. **Custom transient elements.** O-1 and O-6 are covered by the two rule 4 exceptions; O-2 is sprint-specific, which rule 4 allows.
 5. **Date picking.** The calendar is the system `UICalendarView` (wrapped for SwiftUI), because it can show no selected day, which the SwiftUI `DatePicker` cannot. This keeps D-15 A without a custom control and without an extra tap.
+6. **Stacked toasts with assistive technology.** D-12 A gives each action its own toast. With VoiceOver or Switch Control running, OP-2 makes the next data change end every live toast, so in practice one toast is live at a time for these users; the "2 more" line appears only without assistive technology.
+7. **Switching a sheet in place and rule 5.** The S-05 to S-12 switch has no message, so it does not announce the expiry; the read-only deadline row and the changed buttons are the only signs, the same signals S-10 gives.
 
 ---
 
 ## 7. Decided
 
-All entries were accepted as recommended on 2026-12-28. "UX" means DECISIONS.md "2026-12-28 — UX decisions D-1 to D-19"; "FSD" means DECISIONS.md "2026-12-28 — FSD changes P-1 to P-11".
+All entries were accepted as recommended on 2026-12-28. "UX" means DECISIONS.md "2026-12-28 — UX decisions D-1 to D-19"; "FSD" means DECISIONS.md "2026-12-28 — FSD changes P-1 to P-11"; "OP" means DECISIONS.md "2026-12-28 — Open points OP-1 to OP-3".
 
 | ID | Chosen | Where it applies | Record |
 |---|---|---|---|
@@ -1032,17 +1063,17 @@ All entries were accepted as recommended on 2026-12-28. "UX" means DECISIONS.md 
 | D-9 | B. Checkmark list showing each last day | S-01 | UX |
 | D-10 | B. Small sheet with inline errors | S-09 | UX |
 | D-11 | A. TodoSprint | Title, 6.1 item 1 | UX |
-| D-12 | A. Stacked toasts, up to three visible | O-1 | UX |
+| D-12 | A. Stacked toasts, up to three visible | O-1 (with assistive technology see OP-2, 6.2 item 6) | UX |
 | D-13 | A. Rule 3 means "create a task" (DESIGN.md updated) | S-04, 4.2, 4.3 tap counts | UX |
 | D-14 | B. No search in the picker in V1 | S-04 | UX |
 | D-15 | A. Calendar with no day selected | S-05, S-11 | UX |
 | D-16 | A. Glass undo toast, rule 4 exception (DESIGN.md updated) | O-1 | UX |
 | D-17 | A. Ask before discarding typed text | S-05, S-12, O-7 | UX |
 | D-18 | A. No extra hint for tasks due before the next sprint | S-04, 4.2 | UX |
-| D-19 | B. Short bar after extending, no Undo | S-11, O-6 (see OP-1) | UX |
+| D-19 | B. Short bar after extending, no Undo | S-11, O-6 (allowed by OP-1) | UX |
 | P-1 | More-menu "Plan this sprint" only, no card; PL AC-34 next-sprint only; picker adds to the active sprint | FSDs: PL 3.1, 3.2, 3.4, PL AC-27, AC-34, AC-36 to AC-38; SP 3.5, SP AC-60. Here: 1.4, S-03b | FSD |
 | P-2 | Done not offered on Next sprint tasks until that sprint starts | FSDs: BT 3.2, SP 3.5, SC 3.3; BT AC-42, SP AC-52, SC AC-47. Here: S-02, S-05, S-08 | FSD |
-| P-3 | Until the next action with VoiceOver or Switch Control, else 6 s, for all toasts | FSDs: BT 3.2 "Undo toasts"; BT AC-32, AC-43; SP AC-53; PL AC-42; SC AC-45; EX AC-43. Here: O-1 (see OP-2) | FSD |
+| P-3 | Until the next action with VoiceOver or Switch Control, else 6 s, for all toasts | FSDs: BT 3.2 "Undo toasts"; BT AC-32, AC-43; SP AC-53; PL AC-42; SC AC-45; EX AC-43. Here: O-1 ("next action" defined by OP-2) | FSD |
 | P-4 | BT AC-39 reworded to DECISIONS row 53 | FSDs: BT 3.2; BT AC-39, AC-44, AC-45; SP AC-50; EX AC-46. Here: O-2 | FSD |
 | P-5 | Not needed (D-4 A) | none | FSD |
 | P-6 | Checkmark un-does a done task; row tap opens details | FSDs: BT 3.2, SP 3.5, SC 3.3; BT AC-46, SP AC-31, SC AC-34. Here: S-02 | FSD |
@@ -1051,6 +1082,9 @@ All entries were accepted as recommended on 2026-12-28. "UX" means DECISIONS.md 
 | P-9 | First remaining bucket in creation order | FSDs: BT 3.2, SP 3.6; BT AC-41, SP AC-56. Here: S-05 | FSD |
 | P-10 | Planning total counts only tasks already in the next sprint | FSDs: PL 3.2; PL AC-25, AC-39. Here: S-03b | FSD |
 | P-11 | Next sprint tasks of passed sprints move in without "Carried" | FSDs: SP 3.3, SC 3.4; SP AC-57, SC AC-35. Here: S-02, 4.5 | FSD |
+| OP-1 | A. DESIGN rule 4 also allows the short confirmation bar after extending (DESIGN.md updated) | 1.3, O-6, 6.1 item 12, 6.2 item 4 | OP |
+| OP-2 | A. "Next action" means an action that changes data; moving focus or changing screens does not end the undo | FSDs: BT AC-47, SP AC-61, PL AC-44, SC AC-48, EX AC-47 (and the timing text of every FSD). Here: O-1 timing and stacking, O-2, O-6, S-03b, S-10, App-wide accessibility, 6.2 item 6 | OP |
+| OP-3 | B. The edit sheet switches in place to Expired task details; typed text kept | FSDs: BT AC-48, SP AC-62, EX AC-48, AC-49. Here: 1.3, S-02, S-05, S-12 "Switched in place", Global states, 4.4, 4.5 step 1, 6.2 item 7 | OP |
 
 ---
 
@@ -1073,9 +1107,9 @@ One row per Blocking and Should fix finding. "Fixed" means changed in this docum
 | app-flow-design-compliance.md | B-1 | Decided: D-13 A; DESIGN.md rule 3 now reads "create a task". |
 | app-flow-design-compliance.md | B-2 | Fixed: Expired Delete swipe, context Delete and S-12 Delete use a neutral tint; 1.3 and 6.2 item 1 reconciled. |
 | app-flow-design-compliance.md | S-1 | Fixed: 1.3 narrowed to "nothing announces that a task expired". |
-| app-flow-design-compliance.md | S-2 | Decided: D-16 A; DESIGN.md rule 4 now has the undo toast exception. O-1 uses only system glass, type and Button. O-6 raised as OP-1. |
+| app-flow-design-compliance.md | S-2 | Decided: D-16 A; DESIGN.md rule 4 now has the undo toast exception. O-1 uses only system glass, type and Button. O-6 was raised as OP-1 and is now allowed by the second rule 4 exception (OP-1 A). |
 | app-flow-design-compliance.md | S-3 | Fixed: carry entry point stated in 4.3. Decided: P-2 for Done on Next sprint rows. |
-| app-flow-design-compliance.md | S-4 | Fixed: placement inside sheets and VoiceOver announcement in O-1. Decided: P-3 for timing with assistive technology; reading of "next action" raised as OP-2. |
+| app-flow-design-compliance.md | S-4 | Fixed: placement inside sheets and VoiceOver announcement in O-1. Decided: P-3 for timing with assistive technology; the reading of "next action" was raised as OP-2 and decided as data changes only (OP-2 A). |
 | app-flow-design-compliance.md | S-5 | Fixed: toast text wraps, titles never truncated. |
 | app-flow-design-compliance.md | S-6 | Fixed: "App-wide accessibility" section (Reduce Motion, Increase Contrast, Reduce Transparency, 44pt list). |
 | app-flow-design-compliance.md | S-7 | Fixed: card is two sibling buttons, each 44pt. |
@@ -1115,28 +1149,6 @@ Nits were also handled: example dates on one calendar; S-02 Done tap (D-8 A); S-
 
 ---
 
-## Open points
+## Decided
 
-New conflicts found while applying the decisions. This document does not pick; each needs the product owner (and, for OP-2, the FSD author).
-
-- **OP-1 O-6 extend bar and DESIGN rule 4.** D-19 B adds a glass bar after extending. Rule 4 allows custom elements only if they are sprint-specific, plus the undo toast exception. O-6 ("Back in Work, due Wed 16 Jan.") is neither. (O-2 is sprint-specific, so it is allowed.)
-  - A. Widen the rule 4 exception in DESIGN.md to "the undo toast and the extend confirmation bar".
-    - Pros: keeps D-19 B as chosen; one honest rule.
-    - Cons: a second exception to an Approved rule.
-  - B. Treat O-6 as the undo toast component shown without its Undo button, and have DESIGN.md say the exception covers that component in both forms.
-    - Pros: no new element type; one component to build and test.
-    - Cons: a bar with no Undo can still be read as an undo toast (the con recorded for D-19 B).
-- **OP-2 "The user's next action" while VoiceOver or Switch Control is running** (BT 3.2, BT AC-43 and the matching ACs). A VoiceOver user has to move focus to reach "Undo". If moving focus counts as the next action, Undo can never be reached.
-  - A. Only an action that changes data counts (done, delete, add, carry, save, and so on). Moving focus, scrolling, switching tabs and opening or closing screens do not.
-    - Pros: Undo is always reachable; the toast survives the navigation that O-1 already supports.
-    - Cons: a toast can stay on screen for a long time while the user only browses.
-  - B. Any action that changes data or changes the screen (push, pop, tab switch, sheet) counts; moving focus and scrolling do not.
-    - Pros: toasts clear when the user moves on.
-    - Cons: an undo raised just before the last Expired task pops the screen, or before opening the Wrap-up sheet, ends at once for these users (EX AC-34, SC AC-42).
-- **OP-3 A task expires while its edit sheet is open** (at local midnight, or the app returns from the background with the sheet open). EX 3.6 lets an expired task change its deadline only by extending, and BT 3.5 says typed text must not be lost.
-  - A. The sheet stays as it is. On save, title and effort are saved, and a deadline or bucket change is not; the task stays in Expired, and an inline note reads "This task's deadline has passed. Extend it from Expired."
-    - Pros: nothing typed is lost; the user sees why.
-    - Cons: a deadline the user just picked is silently not applied until they extend.
-  - B. The sheet switches in place to the expired variant (S-12), keeping the typed title and effort, with the deadline and bucket read-only and "Extend…" available.
-    - Pros: the user lands on the right actions at once.
-    - Cons: the sheet changes under the user's hands, which VoiceOver must announce.
+The three Open points raised in Revision 2 (OP-1 O-6 and DESIGN rule 4; OP-2 the meaning of "the user's next action" under VoiceOver and Switch Control; OP-3 a task expiring while its edit sheet is open) were accepted as recommended on 2026-12-28 and recorded in DECISIONS.md, "2026-12-28 — Open points OP-1 to OP-3". The chosen options are listed in section 7 and applied throughout this revision. No open points remain.

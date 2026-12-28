@@ -87,8 +87,8 @@ Two modes: "next-sprint planning" (the default, plans the sprint after the activ
 
 ### 3.8 Other edge cases
 - The user does not open the app until after the next sprint has begun: this-sprint planning is still offered until the end of that sprint's second day, for the then-active sprint. After that it is available on request only.
-- The user edits or deletes a task while planning is open: the suggestion list reflects the current data. A deleted task disappears (task deletion asks no confirmation and shows an undo toast, 6 seconds or until the next action with VoiceOver or Switch Control running, as defined in the Buckets and Tasks FSD; undoing brings it back). A task whose deadline is changed to fall outside the sprint stops being suggested if not yet accepted. A task accepted earlier whose deadline later moves outside the sprint stays in the sprint, because the user chose it.
-- The undo toast after an accept follows the same timing rule: 6 seconds, or until the user's next action while VoiceOver or Switch Control is running.
+- The user edits or deletes a task while planning is open: the suggestion list reflects the current data. A deleted task disappears (task deletion asks no confirmation and shows an undo toast, 6 seconds or until the next action that changes data with VoiceOver or Switch Control running, as defined in the Buckets and Tasks FSD; undoing brings it back). A task whose deadline is changed to fall outside the sprint stops being suggested if not yet accepted. A task accepted earlier whose deadline later moves outside the sprint stays in the sprint, because the user chose it.
+- The undo toast after an accept follows the same timing rule: 6 seconds, or until the user's next action that changes data while VoiceOver or Switch Control is running. Moving VoiceOver focus or changing screens does not end the undo.
 - A task accepted into the next sprint whose deadline passes before that sprint starts moves to the Expired bucket and leaves the sprint.
 - If a change cannot be saved, the user is told and can retry; their accepted choices are not lost.
 
@@ -135,8 +135,9 @@ Two modes: "next-sprint planning" (the default, plans the sprint after the activ
 - AC-39: Given undecided unfinished tasks exist in the active sprint, when next-sprint planning shows its total, then those tasks are not part of it; when the next sprint begins and they are carried, then the next sprint's total includes them.
 - AC-40: Given the check day has begun and no card exists for the sprint, when something to show arrives (for example a task added to the sprint or a deadline edited into the next sprint), then the card appears in its full state.
 - AC-41: Given the card exists and everything has been decided and every suggestion handled, when the user views My Sprint, then the card stays in its compact state until the sprint ends, and opening it shows "Nothing left to decide."
-- AC-42: Given the user accepts a suggestion and VoiceOver or Switch Control is running, when the undo toast appears, then it stays until the user's next action; given neither is running, then it stays for 6 seconds.
+- AC-42: Given the user accepts a suggestion and VoiceOver or Switch Control is running, when the undo toast appears, then it stays until the user's next action that changes data; given neither is running, then it stays for 6 seconds.
 - AC-43: Given the app is in the background or stays open past local midnight, when the user returns to it or the day changes, then the suggestions, the check day and the planning window are evaluated against the new date.
+- AC-44: Given VoiceOver or Switch Control is running and the undo toast of an accept is shown, when the user only moves VoiceOver focus or changes screens (for example leaves planning), then the toast stays and undo is still available; when the user then makes a change to data, then the toast ends.
 
 ## 5. Out of scope
 
@@ -156,6 +157,6 @@ Two modes: "next-sprint planning" (the default, plans the sprint after the activ
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers no planning offer at the end of onboarding, the corrected check day min(ceil(0.9 x length in days), length - 1) with planning starting the same day, the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, the optional "Add to this sprint?" for tasks with a deadline inside the current sprint, "Plan this sprint" on days 1 and 2 without a card, this-sprint planning adding to the active sprint, the planning total counting only tasks already in the next sprint, the card lifecycle after the check day began, and the undo timing with assistive technology.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers no planning offer at the end of onboarding, the corrected check day min(ceil(0.9 x length in days), length - 1) with planning starting the same day, the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, the optional "Add to this sprint?" for tasks with a deadline inside the current sprint, "Plan this sprint" on days 1 and 2 without a card, this-sprint planning adding to the active sprint, the planning total counting only tasks already in the next sprint, the card lifecycle after the check day began, and the undo timing with assistive technology (until the next action that changes data; moving focus or changing screens does not end it).
 
 Still open: None open.

@@ -89,7 +89,7 @@ General:
 
 ### 3.6 Edits during the check
 - If the user edits a task (title, effort, deadline, bucket) while the check is open, the check reflects the current data.
-- If a task is deleted (no confirmation, with an undo toast: 6 seconds, or until the user's next action while VoiceOver or Switch Control is running), or its bucket is deleted, while the check is open, it disappears from the list; if the deletion is undone, it returns.
+- If a task is deleted (no confirmation, with an undo toast: 6 seconds, or until the user's next action that changes data while VoiceOver or Switch Control is running; moving VoiceOver focus or changing screens does not end the undo), or its bucket is deleted, while the check is open, it disappears from the list; if the deletion is undone, it returns.
 - If a task is marked done elsewhere while the check is open, it disappears from the list.
 - If a choice cannot be saved, the user is told, the choices already made are kept, and the user can retry.
 
@@ -153,9 +153,10 @@ General:
 - AC-42: Given a task is deleted while the check is open and no assistive technology is running, when the user taps undo within 6 seconds, then the task is restored and is listed in the check again if it is unfinished and in the sprint.
 - AC-43: Given the check day has begun and no card exists for the sprint, when something to show arrives (for example an unfinished task is added to the sprint, or a deadline is edited into the next sprint so planning has a suggestion), then the card appears at the top of My Sprint in its full state.
 - AC-44: Given the card exists and everything has been decided and every suggestion handled, when the user views My Sprint, then the card remains in its compact state until the sprint ends, and opening it shows "Nothing left to decide."
-- AC-45: Given VoiceOver or Switch Control is running, when a task is deleted while the check is open, then its undo toast stays until the user's next action, and tapping undo restores the task.
+- AC-45: Given VoiceOver or Switch Control is running, when a task is deleted while the check is open, then its undo toast stays until the user's next action that changes data, and tapping undo restores the task.
 - AC-46: Given the app is in the background across the check day, or stays open past local midnight on the check day, when the user returns to it or the day changes, then the card appears (if something to show exists) without the user having to restart the app.
 - AC-47: Given a task was carried and is in the "Next sprint" section, when the user looks for a way to mark it done, then none is offered until that sprint starts.
+- AC-48: Given VoiceOver or Switch Control is running and the undo toast of a task deleted in the check is shown, when the user only moves VoiceOver focus or changes screens (for example leaving the check), then the toast stays and undo is still available; when the user then makes a change to data, then the toast ends.
 
 ## 5. Out of scope
 
@@ -174,6 +175,6 @@ General:
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the corrected check day min(ceil(0.9 x length in days), length - 1), the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, the card lifecycle after the check day began, the carried count reset, the sprint badge, task deletion without confirmation, the undo timing with assistive technology, the checkmark that un-does a done task, Next sprint tasks of passed sprints, and the three equal outcomes.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the corrected check day min(ceil(0.9 x length in days), length - 1), the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, the card lifecycle after the check day began, the carried count reset, the sprint badge, task deletion without confirmation, the undo timing with assistive technology (until the next action that changes data; moving focus or changing screens does not end it), the checkmark that un-does a done task, Next sprint tasks of passed sprints, and the three equal outcomes.
 
 Still open: None open.

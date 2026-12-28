@@ -69,6 +69,7 @@ Offer to add to the current sprint:
 
 Editing, moving and removing:
 - The user can edit a task's title, effort, deadline type, deadline date and bucket at any time (for expired tasks, see the Expired bucket FSD).
+- If a task expires (for example at midnight) while its edit sheet is open, the sheet switches in place to the Expired task details (see the Expired bucket FSD). Any text the user had typed is kept and is not lost.
 - Moving a task to another bucket does not change its other attributes.
 - The user can mark a task done. A done task leaves the bucket view.
   - If it was in the active sprint, it shows in the "Done" section of My Sprint until that sprint ends. Tapping the checkmark of a done task there un-does it while the sprint is active; tapping the row opens its details (see the Sprints FSD).
@@ -81,7 +82,7 @@ Editing, moving and removing:
 Undo toasts:
 - An undo toast is shown after deleting a task, deleting a bucket, and marking a task done while in no sprint. The same timing applies to every undo toast in the app, including those of other features.
 - Normally the toast stays for 6 seconds.
-- While VoiceOver or Switch Control is running, the toast stays until the user's next action instead of timing out.
+- While VoiceOver or Switch Control is running, the toast stays until the user's next action instead of timing out. "The user's next action" means an action that changes data (for example adding, editing, deleting, completing or moving something, or using another undo). Moving VoiceOver focus, or changing screens, does not end the undo; the toast stays available.
 - Tapping undo within that time restores the item; when the time passes without a tap, the action stays.
 
 ### 3.3 Empty states and no-bucket case
@@ -96,6 +97,7 @@ Undo toasts:
 
 ### 3.5 Errors
 - If a task or bucket cannot be saved, the user is told, and the text they typed is not lost.
+- Text the user has typed is also not lost when the task expires while its edit sheet is open (see 3.2, "Editing, moving and removing").
 
 ## 4. Acceptance criteria
 
@@ -141,10 +143,12 @@ Undo toasts:
 - AC-40: Given the user saves a task with no deadline, with a deadline after the current sprint's last day, or that is already in a sprint, when saving completes, then no "Add to this sprint?" offer is shown.
 - AC-41: Given the last used bucket has been deleted and other buckets remain, when the user creates a task from My Sprint or from the My Buckets overview, then the default bucket is the first remaining bucket in creation order.
 - AC-42: Given a task is in the "Next sprint" section, when the user views it in My Buckets or opens its details, then no way to mark it done is offered; when that sprint starts and the task is in the active sprint, then it can be marked done.
-- AC-43: Given VoiceOver or Switch Control is running, when an undo toast appears (after deleting a task or bucket, or marking a task done while in no sprint), then it stays until the user's next action instead of timing out after 6 seconds; when the user taps undo, then the item is restored.
+- AC-43: Given VoiceOver or Switch Control is running, when an undo toast appears (after deleting a task or bucket, or marking a task done while in no sprint), then it stays until the user's next action that changes data instead of timing out after 6 seconds; when the user taps undo, then the item is restored.
 - AC-44: Given the user ignored the "Add to this sprint?" offer for a task and its deadline, when they edit and save that task again without changing the deadline, then the offer is not shown again.
 - AC-45: Given the user ignored the "Add to this sprint?" offer for a task, when they later change its deadline to another date inside the current sprint and save, then the offer is shown again.
 - AC-46: Given a task in the sprint's "Done" section, when the user taps its checkmark, then it is un-done; when the user taps the row elsewhere, then its details open and its done state is unchanged.
+- AC-47: Given VoiceOver or Switch Control is running and an undo toast is shown, when the user only moves VoiceOver focus or changes screens, then the toast stays and undo is still available; when the user then makes a change to data, then the toast ends.
+- AC-48: Given the edit sheet of an open task is showing and the user has typed text, when the task expires (for example its deadline passes at midnight), then the sheet switches in place to the Expired task details and the typed text is kept, not lost.
 
 ## 5. Out of scope
 
@@ -165,6 +169,6 @@ Undo toasts:
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28), including task deletion without confirmation and the undo toast (6 seconds, or until the next action with VoiceOver or Switch Control), done tasks outside a sprint, no Done on Next sprint tasks, the sprint badge, the two pull-in choices, the optional "Add to this sprint?" offer (only when a deadline is newly set or changed, not repeated once ignored), the default bucket after deletion, and the Expired bucket's position first in My Buckets.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28), including task deletion without confirmation and the undo toast (6 seconds, or until the next action that changes data with VoiceOver or Switch Control), an edit sheet switching in place to the Expired task details when its task expires while open (typed text kept), done tasks outside a sprint, no Done on Next sprint tasks, the sprint badge, the two pull-in choices, the optional "Add to this sprint?" offer (only when a deadline is newly set or changed, not repeated once ignored), the default bucket after deletion, and the Expired bucket's position first in My Buckets.
 
 Still open: none.
