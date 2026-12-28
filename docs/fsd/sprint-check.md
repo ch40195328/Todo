@@ -1,4 +1,4 @@
-Status: Draft
+Status: Approved
 
 # FSD: Sprint Check
 
