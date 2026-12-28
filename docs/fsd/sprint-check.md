@@ -23,20 +23,21 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - US-3: As a user, I want to carry a task into the next sprint, so that I keep committing to it without re-adding it.
 - US-4: As a user, I want to send a task back to its bucket, so that it stops counting as "now" but is not lost.
 - US-5: As a user, I want to decide for each task separately, so that the app never decides for me.
-- US-6: As a user, I want to dismiss the check and deal with the tasks later, so that the app never blocks me.
+- US-6: As a user, I want to dismiss the check and deal with the tasks later, and find it again at the top of My Sprint, so that the app never blocks me.
 - US-7: As a user, I want to see for each task what it is (title, effort, deadline, bucket), so that I can decide quickly.
 - US-8: As a user, I want nothing to be lost if I ignore the check, so that I can trust the app.
 
 ## 3. Behavior and edge cases
 
 ### 3.1 When the check happens
-- The check is offered on day ceil(0.9 x sprint length in days) of the sprint, from the start of that day (local midnight): day 13 of a 14-day sprint, day 7 of a 7-day sprint, day 19 of a 21-day sprint, day 26 of a 28-day sprint. It remains reachable until the sprint ends.
+- The check is offered on day min(ceil(0.9 x sprint length in days), sprint length in days - 1) of the sprint, from the start of that day (local midnight). That gives day 6 of a 7-day sprint, day 13 of a 14-day sprint, day 19 of a 21-day sprint and day 26 of a 28-day sprint. The check day is therefore always before the last day. It remains reachable until the sprint ends.
 - The check is for the active sprint only. There is one check per sprint.
 - The prompt is the "Wrap up this sprint" card at the top of My Sprint. It opens the check first, then planning for the next sprint, as one flow (see the Sprint planning FSD). No notification is sent and no device permission is needed.
-- The check is not offered when nothing is unfinished (every task is done, or the sprint has no tasks). Then nothing about the check is shown.
+- The card appears on the check day when the check or planning has something to show. If something is unfinished, the card reads "Wrap up this sprint". If nothing is unfinished and only planning has suggestions, the card reads "Plan next sprint" and opens planning directly.
+- The check itself is not offered when nothing is unfinished (every task is done, or the sprint has no tasks). Then nothing about the check is shown, and if planning has nothing to show either, no card appears.
 - There is no early start: the check is not offered before its day.
 - The sprint length can be changed during a sprint (Sprints FSD), but the change applies from the next sprint. The check day of the active sprint is based on its own original length.
-- Dismissing the card or the check is remembered. The user can reopen the check from My Sprint until the sprint ends. After the sprint ends, the check is no longer offered; see 3.4.
+- Dismissing the card or the check is remembered, and the card is not pushed at the user again. The card stays reachable at the top of My Sprint until the sprint ends, and the user can reopen the check from it. After the sprint ends, the check is no longer offered; see 3.4.
 - Tasks pulled into or created in the sprint after the check began appear in the check if the sprint is still active and they are unfinished. No new prompt is shown for them.
 
 ### 3.2 What the check shows
@@ -52,13 +53,14 @@ For each unfinished task the user can choose exactly one of the following. The t
 - The task is marked done. The effect is the same as marking it done anywhere else: it moves to the "Done" section of My Sprint and stays there until the sprint ends. Tapping it there un-does it while the sprint is active.
 
 **Carry into next sprint**
-- The task is placed in the next sprint, in the "Next sprint" section of My Sprint, marked "carried". It keeps its bucket, effort, deadline type and deadline date. It shows a sprint badge in My Buckets.
+- The task is placed in the next sprint, in the "Next sprint" section of My Sprint, marked "carried". It keeps its bucket, effort, deadline type and deadline date. It shows a "Next sprint" badge in My Buckets.
 - A carried task shows "carried" and how many times it has been carried. There is no limit and no message about repeated carries.
 - Carried tasks are already included in the next sprint when planning is shown. They are not suggested again.
 - The user can change their mind by choosing "Send back to bucket" on the task in the "Next sprint" section.
 
 **Send back to bucket**
 - The task is taken out of the sprint. It stays in its bucket, and its title, effort, deadline type and deadline date are unchanged. It is not deleted and not marked done.
+- If the task was carried before, its carried count is reset to zero. A fresh commitment starts a fresh count.
 - This is the same action, with the same name, as taking a task out of a sprint at any other time (Sprints FSD).
 - A task sent back with a deadline is still subject to its deadline. If the deadline passes while it is undone, it moves to the Expired bucket (Expired bucket FSD).
 - The user can later pull it into a sprint again.
@@ -83,7 +85,7 @@ General:
 
 ### 3.6 Edits during the check
 - If the user edits a task (title, effort, deadline, bucket) while the check is open, the check reflects the current data.
-- If a task is deleted, or its bucket is deleted, while the check is open, it disappears from the list.
+- If a task is deleted (no confirmation, with the 6-second undo toast), or its bucket is deleted, while the check is open, it disappears from the list; if the deletion is undone, it returns.
 - If a task is marked done elsewhere while the check is open, it disappears from the list.
 - If a choice cannot be saved, the user is told, the choices already made are kept, and the user can retry.
 
@@ -99,25 +101,25 @@ General:
 
 ### 3.9 Time edge cases
 - Everything is evaluated against today's date when the app opens. Time zone, daylight saving and manual clock changes do not move sprint dates, and never return a task from the Expired bucket.
-- The minimum sprint length is 1 week. For a 1-week sprint the check day is the last day of the sprint (see Open questions 1).
+- The minimum sprint length is 1 week. For a 1-week sprint the check day is day 6 of 7, the day before the last day.
 
 ## 4. Acceptance criteria
 
-- AC-1: Given a sprint is active and has at least one unfinished task, when the check day (day ceil(0.9 x length in days)) begins, then the "Wrap up this sprint" card is shown at the top of My Sprint and opens the check.
+- AC-1: Given a sprint is active and has at least one unfinished task, when the check day (day min(ceil(0.9 x length in days), length - 1)) begins, then the "Wrap up this sprint" card is shown at the top of My Sprint and opens the check.
 - AC-2: Given the active sprint has not yet reached its check day, when the user uses the app, then no sprint check is offered and there is no way to start it early.
 - AC-3: Given the sprint check is shown, when the user views it, then it lists exactly the unfinished tasks of the active sprint and no done tasks and no tasks outside the sprint.
 - AC-4: Given an unfinished task is listed in the check, when the user views it, then it shows its title, effort in hours, deadline type, deadline date (if any) and bucket name, with a "Firm" label for Firm tasks.
 - AC-5: Given an unfinished task in the check, when the user chooses done, then the task is marked done, shows in the "Done" section of My Sprint, and is no longer listed as needing a decision.
 - AC-6: Given an unfinished task in the check, when the user chooses carry, then the task is placed in the next sprint (shown in the "Next sprint" section), is marked "carried", is no longer in the active sprint, and its bucket, effort, deadline type and deadline date are unchanged.
 - AC-7: Given a task was carried, when the next sprint becomes active, then the task is in that sprint's My Sprint, still marked "carried".
-- AC-8: Given a task was carried, when the user views it in its bucket, then it is still in the same bucket and shows a sprint badge.
+- AC-8: Given a task was carried, when the user views it in its bucket, then it is still in the same bucket and shows a "Next sprint" badge.
 - AC-9: Given an unfinished task in the check, when the user chooses send back to bucket, then the task is no longer in the sprint, it is not marked done, and it remains in its bucket with its attributes unchanged.
 - AC-10: Given a task in the check, when the user makes any choice, then the app does not change any other task.
 - AC-11: Given the check is shown, when the user has not made a choice for a task, then that task is not marked done, carried or sent back by the app while the sprint is active.
 - AC-12: Given the check is shown with several unfinished tasks, when the user makes a choice for one of them, then the choices for the others can be made independently, and each can be a different choice.
 - AC-13: Given the user has made choices for some tasks, when they dismiss the check, then the choices already made remain applied and no error or warning is shown.
-- AC-14: Given the user dismissed the check without deciding all tasks, when they continue to use the app, then the undecided tasks are still unfinished tasks in the sprint, the card is not shown again for this sprint, and the user can reopen the check from My Sprint until the sprint ends.
-- AC-15: Given every task in the active sprint is done or the sprint has no tasks, when the check day begins, then no check card is offered and nothing about the check is shown.
+- AC-14: Given the user dismissed the check without deciding all tasks, when they continue to use the app, then the undecided tasks are still unfinished tasks in the sprint, the user is not prompted again for this sprint, and the card stays reachable at the top of My Sprint, from where the user can reopen the check until the sprint ends.
+- AC-15: Given every task in the active sprint is done or the sprint has no tasks, when the check day begins, then the check is not offered, and no "Wrap up this sprint" card is shown (a "Plan next sprint" card appears only if planning has suggestions).
 - AC-16: Given the user marks an unfinished task done from My Sprint after the check day has begun, when they open the check, then that task is not listed.
 - AC-17: Given a task is deleted while the check is open, when the list is shown, then the task is no longer in it.
 - AC-18: Given a task's title, effort, deadline or bucket is edited while the check is open, when the list is shown, then the current values are shown.
@@ -140,6 +142,11 @@ General:
 - AC-35: Given the app was not opened until after the sprint ended, when the user opens it, then the check is not offered for the ended sprint, and its undecided unfinished tasks are carried once into the current sprint, marked "carried".
 - AC-36: Given the user makes a choice in the check, when it is applied, then no undo toast is shown and no other task is changed.
 - AC-37: Given the check is shown, when the user looks for a way to edit a task's effort, deadline or title, then the check offers none; editing is done elsewhere.
+- AC-38: Given a 7-day sprint, a 14-day sprint, a 21-day sprint and a 28-day sprint, when the check day is determined for each, then it is day 6, day 13, day 19 and day 26 respectively, and for every sprint length it is before the last day.
+- AC-39: Given the check day has begun, when only planning has suggestions and every task in the sprint is done, then the card reads "Plan next sprint" and opens planning; when something is unfinished, then the card reads "Wrap up this sprint".
+- AC-40: Given a task was carried two times, when the user chooses "Send back to bucket" on it and later adds it to a sprint again, then it shows no "carried" mark and its count starts at zero.
+- AC-41: Given the user dismissed the card, when they open My Sprint again before the sprint ends, then the card is still at the top and reopens the check; when the sprint has ended, then the card is gone for that sprint.
+- AC-42: Given a task is deleted while the check is open, when the user taps undo within 6 seconds, then the task is restored and is listed in the check again if it is unfinished and in the sprint.
 
 ## 5. Out of scope
 
@@ -158,20 +165,6 @@ General:
 
 ## 6. Open questions for the product owner
 
-Decided (see `docs/DECISIONS.md`, 2026-12-28, and `docs/PROPOSED_ANSWERS.md`):
-- Check at 90% of the sprint ("Sprint check happens at 90% of the sprint period", 2026-12-24), refined to day ceil(0.9 x length in days), offered only when something is unfinished ("Planning and the sprint check are one flow...").
-- Prompt delivery: in-app card, no notifications, no permissions ("V1 prompts are in-app only...").
-- Undecided tasks at sprint end are carried, marked "carried" ("Unfinished sprint tasks with no decision... are carried into the next sprint").
-- Unseen sprints: carried once into the current sprint ("Sprints that pass unseen are not backfilled...").
-- Three outcomes shown equally, applied immediately, carried count, no limit, no message, no editing ("Sprint check offers exactly three outcomes per task...").
-- Firm tasks labelled and listed first ("Firm and Soft tasks both expire...").
-- No bulk actions, no undo toast for the check choices ("Undo toast for deleting a task or bucket..."; `docs/PROPOSED_ANSWERS.md` G5 and G6).
-- "Send back to bucket" is one action in both places ("Tasks can be pulled into a sprint...").
-- Expired tasks leave the sprint and are not in the check ("A task whose deadline passes moves out of any sprint into Expired...").
-- Dates evaluated on open; clock changes have no effect ("Dates and time...").
-- Minimum sprint length 1 week ("Sprint length is a whole number of weeks, 1 to 4, default 2").
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the corrected check day min(ceil(0.9 x length in days), length - 1), the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, the carried count reset, the sprint badge, task deletion without confirmation, and the three equal outcomes.
 
-Still open (not covered by the decisions):
-1. The decisions give the check day as ceil(0.9 x length in days) and justify the 1-week minimum with "the 90% check day is always before the last day". For a 1-week sprint (7 days) the formula gives day 7, which is the last day, so the check opens on the final day only. Is that acceptable, or should the formula or the minimum change? (The same applies to planning, which starts on the check day.)
-2. Where in My Sprint does the user reopen a dismissed check? The decisions say dismissals can be reopened and name a "Plan" action for planning, but give no named entry point for the check.
-3. If the user sends a carried task back and later pulls it in again, does its "carried" count start from zero, or does it keep the earlier count? Not covered.
+Still open: None open.

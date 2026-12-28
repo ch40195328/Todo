@@ -30,9 +30,9 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" ar
 - US-2: As a user, I want 2 weeks preselected, so that I can start with one tap.
 - US-3: As a user, I want to change the sprint length later, without disturbing the sprint I am in.
 - US-4: As a user, I want sprints to follow one another automatically, so that there is always a clear "current" sprint.
-- US-5: As a user, I want to pull any task from any bucket into a sprint, so that I decide what I am committing to.
+- US-5: As a user, I want to pull any task from any bucket into the current or the next sprint, so that I decide what I am committing to.
 - US-6: As a user, I want to open My Sprint and see everything I have committed to in one place, so that I know what I am doing now.
-- US-7: As a user, I want to see which day of the sprint it is and when it ends.
+- US-7: As a user, I want to see which day of the sprint it is and which day is the last.
 - US-8: As a user, I want to add a new task directly from My Sprint.
 - US-9: As a user, I want to mark a task done from My Sprint, and undo it if I tapped by mistake.
 - US-10: As a user, I want to send a task back to its bucket at any time.
@@ -47,7 +47,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" ar
 - The first sprint starts the day onboarding finishes, whatever the weekday.
 - Onboarding works with no network connection and requires no account or device permission.
 - If the user leaves the app during onboarding before confirming, the next launch resumes onboarding. Nothing is assumed chosen.
-- At the end of onboarding, planning for the first sprint is offered once, with a clear "Skip" (see the Sprint planning FSD).
+- Onboarding ends in My Sprint. No planning is offered at the end of onboarding: a new user has no tasks yet, so there is nothing to suggest, and onboarding stays at one tap.
 
 ### 3.2 Changing the sprint length later
 - The sprint length is changed in a settings screen reached from My Sprint. It uses the same 1 to 4 weeks range.
@@ -57,7 +57,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" ar
 ### 3.3 Back-to-back sprints and time
 - Sprints run back to back: when one ends, the next begins immediately, with no gap. Sprints start and end at local midnight.
 - Exactly one sprint is active at any time. There is no ending, pausing or restarting of sprints, and there is no sprint history in V1.
-- My Sprint shows the sprint's position and end, for example "Day 5 of 14, ends Sat 12 Jan".
+- My Sprint shows the sprint's position and last day, for example "Day 5 of 14, last day Sat 12 Jan". The last day counts as part of the sprint; the next sprint begins at the local midnight after it.
 - Everything is evaluated against today's date each time the app opens. A manual clock change or time zone change never returns a task from the Expired bucket.
 - Sprints that pass unseen are not backfilled. The current sprint is the one containing today. Unfinished tasks of earlier sprints that had no decision are carried into the current sprint once, marked "carried". Nothing else is shown about the missed sprints. Tasks whose deadline passed in the meantime are in the Expired bucket instead (see the Expired bucket FSD).
 - What happens to unfinished tasks when a sprint ends: those with no decision are carried into the next sprint, marked "carried" (defined in the Sprint check FSD).
@@ -67,30 +67,32 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" ar
 - There are two ways, both always available:
   - "Add to sprint" on a task in My Buckets.
   - An "Add tasks" picker in My Sprint, where several tasks can be selected at once. This is the only multi-select in V1.
-- Tasks can be added to the next sprint at any time, through the same actions. While the current sprint runs, they appear in a "Next sprint" section of My Sprint. Planning is not the only way in. How the user chooses between the current and the next sprint is an open question (Open questions 1).
-- A task pulled in keeps its bucket, effort, deadline type and deadline date. It is shown in My Sprint, and in My Buckets it shows a sprint badge.
+- Pulling a task in offers two choices: "Add to this sprint" and "Add to next sprint". Planning is not the only way in. Tasks added to the next sprint appear in a "Next sprint" section of My Sprint while the current sprint runs.
+- A task already in the current sprint cannot be moved to the next sprint outside the sprint check. To do so, the user sends it back to its bucket and adds it again.
+- When a task is created or edited with a deadline inside the current sprint and it is in no sprint, the app also offers an optional, one-tap "Add to this sprint?" (defined in the Buckets and Tasks FSD). Accepting it has the same effect as "Add to this sprint".
+- A task pulled in keeps its bucket, effort, deadline type and deadline date. It is shown in My Sprint, and in My Buckets it shows a sprint badge: "This sprint" for a task in the active sprint, "Next sprint" for a task in the Next sprint section, carried or not.
 - A task can be in at most one sprint at a time. A task already in a sprint is not duplicated by pulling it again.
 - Done tasks cannot be pulled in.
 - A task in the Expired bucket cannot be pulled into a sprint directly. Its deadline must be extended first (see the Expired bucket FSD).
 - The app is silent when a task is pulled in whose deadline is after the sprint ends. A task with a deadline already passed cannot be pulled in, because it is in Expired.
-- The app never adds a task to a sprint on its own. Suggestions belong to the Sprint planning FSD, and there the user decides.
-- A task can be removed from a sprint at any time with the action "Send back to bucket" (the same name as in the Sprint check). The task stays in its bucket with its attributes unchanged.
-- Deleting a task, or deleting a bucket whose tasks are in the sprint, removes those tasks from the sprint.
+- The app never adds a task to a sprint on its own. Suggestions belong to the Sprint planning FSD, and there the user decides. The "Add to this sprint?" offer is only a suggestion; ignoring it changes nothing.
+- A task can be removed from a sprint at any time with the action "Send back to bucket" (the same name as in the Sprint check). The task stays in its bucket with its attributes unchanged. If the task was carried, its carried count is reset to zero.
+- Deleting a task (no confirmation; 6-second undo toast), or deleting a bucket whose tasks are in the sprint, removes those tasks from the sprint. Deleting a bucket also removes its done tasks from the "Done" section. Undoing restores the sprint membership and the "Done" entries.
 - A task whose deadline passes while it is in a sprint leaves the sprint and moves to the Expired bucket.
 - Editing a task in the sprint (title, effort, deadline, bucket) is allowed and saved. The task stays in the sprint, and My Sprint reflects the change.
 
 ### 3.5 My Sprint view
 My Sprint is one of the two core views. It shows:
-- The header: "Day 5 of 14, ends Sat 12 Jan" and the effort line "9 of 18h done" (effort of done tasks versus total effort in the sprint). There is no capacity limit and no warning that the total is too large.
+- The header: "Day 5 of 14, last day Sat 12 Jan" and the effort line "9 of 18h done" (effort of done tasks versus total effort in the sprint). There is no capacity limit and no warning that the total is too large.
+- At the top, the "Wrap up this sprint" card (or "Plan next sprint" when only planning has something to show) on the check day and after, when there is something to show (see the Sprint check and Sprint planning FSDs). After a dismissal the card stays reachable at the top until the sprint ends. Also access to the length setting.
 - The tasks of the active sprint, each with title, effort in hours, deadline type (Firm carries a "Firm" label) and date if any, and bucket name. Carried tasks show "carried" and the number of times carried.
 - Not-done tasks before done tasks; within each group, by deadline (soonest first, none last), then creation date. No manual reordering, no limit on the number of tasks.
 - A "Done" section with tasks marked done in this sprint. Done tasks stay there until the sprint ends. Tapping a done task un-does it while its sprint is active.
 - A "Next sprint" section with tasks already placed in the next sprint (added by the user, accepted in planning, or carried). It is shown only when it has tasks.
 - A way to create a task and a way to pull existing tasks in ("Add tasks").
-- The "Wrap up this sprint" card when it applies (see the Sprint check and Sprint planning FSDs), and access to the length setting.
 
 Other behavior:
-- Tasks can be marked done from My Sprint. The effect is the same as marking done anywhere else.
+- Tasks can be marked done from My Sprint. A task in the sprint goes to the "Done" section. A task marked done while in no sprint (for example from the Expired bucket) is completed and leaves the view; only the undo toast brings it back. Tapping to un-do applies only to tasks in the "Done" section.
 - Tapping a task opens the same task details and editing as in My Buckets.
 
 ### 3.6 Task creation from within My Sprint
@@ -117,7 +119,7 @@ Other behavior:
 - AC-2: Given the onboarding length question, when the user accepts the preselected 2 weeks, then the sprint length is 2 weeks and the first sprint becomes active starting that day.
 - AC-3: Given the onboarding length question, when the user selects a different length between 1 and 4 weeks and confirms, then the sprint length is set to that length and the first sprint becomes active with that length, starting the day onboarding finishes.
 - AC-4: Given the user has not finished onboarding, when they close and reopen the app, then onboarding is shown again and no sprint length is assumed.
-- AC-5: Given onboarding is completed, when the user opens My Sprint, then it shows the position and end of the active sprint in the form "Day 5 of 14, ends Sat 12 Jan".
+- AC-5: Given onboarding is completed, when the user opens My Sprint, then it shows the position and last day of the active sprint in the form "Day 5 of 14, last day Sat 12 Jan".
 - AC-6: Given a sprint is active, when the user changes the sprint length in the settings reached from My Sprint, then the active sprint keeps its original length and end date.
 - AC-7: Given the user changed the sprint length during a sprint, when that sprint ends, then the next sprint has the new length.
 - AC-8: Given the user changes the sprint length, when they confirm the change, then the app tells them that it applies from the next sprint.
@@ -126,7 +128,7 @@ Other behavior:
 - AC-11: Given the app is in use at any time after onboarding, when the sprints are examined, then exactly one sprint is active.
 - AC-12: Given open tasks exist in several different buckets, when the user opens the "Add tasks" picker, then every open task that is not in a sprint and not in Expired can be chosen regardless of its bucket, and several can be selected at once.
 - AC-13: Given a task is pulled into the sprint, when the user views My Sprint, then the task appears there with its title, effort in hours, deadline type, deadline date (if any) and bucket name.
-- AC-14: Given a task is pulled into the sprint, when the user views its bucket, then the task still belongs to that bucket, shows a sprint badge, and its effort and deadline are unchanged.
+- AC-14: Given a task is pulled into the current sprint or the next sprint, when the user views its bucket, then the task still belongs to that bucket, shows a sprint badge ("This sprint" or "Next sprint"), and its effort and deadline are unchanged.
 - AC-15: Given the user has not pulled or created any task, when the sprint is active, then no task is in the sprint (the app never adds tasks on its own).
 - AC-16: Given a task is already in a sprint, when the user tries to pull it in again, then it is not duplicated and it is in one sprint only.
 - AC-17: Given a done task, when the user looks for tasks to pull into a sprint, then the done task is not offered.
@@ -147,7 +149,7 @@ Other behavior:
 - AC-32: Given the sprint has ended, when the new sprint begins, then done tasks of the ended sprint no longer appear in My Sprint.
 - AC-33: Given a task is placed in the next sprint (by "Add to sprint", the picker, planning or a carry), when the user views My Sprint while the current sprint runs, then the task appears under "Next sprint" and not among the current sprint's tasks.
 - AC-34: Given a task is pulled into a sprint, when its deadline is after the sprint ends, then the app shows no message about it.
-- AC-35: Given a task is in a sprint, when the user deletes it or deletes its bucket, then the task is removed from the sprint.
+- AC-35: Given a task is in a sprint, when the user deletes it (with no confirmation question) or deletes its bucket, then the task is removed from the sprint.
 - AC-36: Given a task is in the sprint, when its deadline passes, then it leaves the sprint and is in the Expired bucket.
 - AC-37: Given a task is in the Expired bucket, when the user looks for tasks to pull into a sprint, then it is not offered, and no "Add to sprint" action is available on it until its deadline is extended.
 - AC-38: Given the sprint has tasks, when the user views My Sprint, then the effort line shows effort done versus total in hours (for example "9 of 18h done") with no capacity limit and no warning.
@@ -155,11 +157,20 @@ Other behavior:
 - AC-40: Given a task was carried, when the user views it in My Sprint, then it shows "carried" and the number of times carried.
 - AC-41: Given the app was not opened for one or more whole sprints, when the user opens it, then the current sprint is the one containing today, unfinished tasks of the passed sprints without a decision are carried into it once and marked "carried", and no screen about the missed sprints is shown.
 - AC-42: Given the device clock or time zone changes, when the app is opened, then sprint and deadline status are evaluated against today's date, and no task returns from the Expired bucket because of the change.
+- AC-43: Given the user pulls a task in from My Buckets or the picker, when the choice is shown, then exactly two choices are offered, "Add to this sprint" and "Add to next sprint", and the task goes to the chosen sprint.
+- AC-44: Given a task is in the current sprint, when the user looks for a way to move it to the next sprint outside the sprint check, then none exists; when the user sends it back to its bucket and adds it again with "Add to next sprint", then it is in the Next sprint section.
+- AC-45: Given the active sprint's last day is Sat 12 Jan, when the user views the header on that day, then it reads "Day 14 of 14, last day Sat 12 Jan" and the sprint is still active; when the next local midnight passes, then the next sprint is active.
+- AC-46: Given the user finishes onboarding, when My Sprint is first shown, then no planning offer or extra view appears between onboarding and My Sprint.
+- AC-47: Given a done task in the "Done" section, when the user deletes its bucket and confirms, then the task is removed from the "Done" section; when the user taps undo within 6 seconds, then it is back in the "Done" section.
+- AC-48: Given a task is marked done while in no sprint, when it is marked, then it does not appear in the "Done" section, it leaves the view, and an undo toast is shown; when the toast has gone, then tapping cannot un-do it.
+- AC-49: Given a carried task with a count of 2 in the sprint, when the user sends it back to its bucket and later adds it to a sprint again, then it is not marked "carried" and its count starts at zero.
+- AC-50: Given a task is created or edited and saved with a Firm or Soft deadline inside the current sprint and it is in no sprint, when saving completes, then an optional "Add to this sprint?" is offered; accepting puts it in the current sprint, ignoring it leaves it in its bucket.
+- AC-51: Given the "Wrap up this sprint" card was dismissed, when the user opens My Sprint before the sprint ends, then the card is still reachable at the top.
 
 ## 5. Out of scope
 
 - Sprint planning (suggesting tasks whose deadlines fall within the next sprint): separate FSD (V1 feature 3).
-- Sprint check at 90% of the sprint, and what happens to unfinished tasks at the end of a sprint: separate FSD (V1 feature 4).
+- Sprint check and what happens to unfinished tasks at the end of a sprint: separate FSD (V1 feature 4).
 - The Expired bucket and what happens to tasks whose deadline passes: separate FSD (V1 feature 5).
 - Creating, renaming, deleting buckets and the details of creating or editing tasks outside My Sprint: Buckets and Tasks FSD.
 - Notifications of any kind, including sprint start or end reminders (push notifications are V2).
@@ -172,25 +183,10 @@ Other behavior:
 - Teams, sharing, shared sprints.
 - Having more than one sprint active, or custom sprints of different length from the chosen setting.
 - Manual reordering of tasks; bulk actions other than the multi-select picker.
+- A list of completed tasks outside the sprint's "Done" section.
 
 ## 6. Open questions for the product owner
 
-Decided (see `docs/DECISIONS.md`, 2026-12-28, and `docs/PROPOSED_ANSWERS.md`):
-- Sprint length 1 to 4 whole weeks, default 2 ("Sprint length is a whole number of weeks...").
-- Onboarding cannot be skipped, first sprint starts the same day, length setting lives in settings reached from My Sprint, header "Day 5 of 14, ends Sat 12 Jan" ("Onboarding cannot be skipped...").
-- Sprints start and end at local midnight; clock changes do not return tasks from Expired ("Dates and time...").
-- Unseen sprints are not backfilled ("Sprints that pass unseen are not backfilled...").
-- Pull-in from My Buckets and My Sprint, next sprint at any time, "Send back to bucket", deletion removes from sprint ("Tasks can be pulled into a sprint...").
-- Expired tasks cannot be pulled in directly ("A task cannot be pulled into a sprint directly from the Expired bucket...").
-- Effort total "9 of 18h done", no capacity, no ending or history ("My Sprint shows effort done versus total...").
-- Effort shown in hours, ordering, no limits ("Effort is shown as hours...", "No manual reordering...").
-- Done section, un-do while active ("Done tasks leave the bucket view...").
-- Multi-select only in the picker ("Undo toast for deleting...").
-- Carried tasks marked "carried" ("Unfinished sprint tasks with no decision... are carried").
-- No device permissions in V1 ("V1 prompts are in-app only...").
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers sprint length, onboarding without a planning offer, the header naming the last day, the pull-in choices, the sprint badge, the optional "Add to this sprint?", the carried count reset, task deletion without confirmation, done tasks outside a sprint, and the corrected check day.
 
-Still open (not covered by the decisions):
-1. When the user pulls a task in (through "Add to sprint" or the picker), how do they choose between the current sprint and the next sprint? The decisions say both are possible but not how the choice is made. Can a task already in the current sprint be moved to the next sprint outside the sprint check?
-2. Does "ends Sat 12 Jan" in the header name the last day of the sprint (which then still counts as part of it) or the first day of the next sprint? Sprints end at local midnight, so the two readings differ by one day.
-3. My Buckets shows a sprint badge for tasks in the active sprint. Is the same badge shown for tasks in the "Next sprint" section that are not carried?
-4. The planning offer at the end of onboarding (one extra view before My Sprint) sits next to the "one tap to start; no extra views" rationale. Please confirm the once-only offer with "Skip" is wanted (also raised in the Sprint planning FSD).
+Still open: None open.

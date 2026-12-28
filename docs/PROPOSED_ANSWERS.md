@@ -1,6 +1,6 @@
 # Proposed Answers to Open Questions
 
-Status: Draft (answers recorded in DECISIONS.md on 2026-12-28 by delegation from the product owner)
+Status: Superseded by DECISIONS.md where they differ (answers recorded in DECISIONS.md on 2026-12-28 by delegation from the product owner)
 
 These are **proposals**, not decisions. Nothing here is recorded in `DECISIONS.md` until the product owner accepts it. They are written against the V1 cut line: single device, no sync, no push notifications, two core views (My Sprint, My Buckets), no priority, no history.
 

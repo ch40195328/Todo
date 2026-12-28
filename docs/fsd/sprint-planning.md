@@ -6,7 +6,7 @@ Sources: `docs/vision/VISION.md` (Approved), `docs/roadmap/V1.md` (Approved), `d
 
 ## 1. Purpose
 
-Around the end of a sprint, help the user commit to the right tasks for the next one by suggesting tasks whose deadlines fall within it. The user can accept a suggestion, ignore it, or add any other task. The whole step is optional: a user who skips it still has a working sprint. Planning is the second half of one flow that starts with the Sprint check, opened from the "Wrap up this sprint" card at the top of My Sprint. This is part of the "Stay on track" step of the vision idea.
+Around the end of a sprint, help the user commit to the right tasks for the next one by suggesting tasks whose deadlines fall within it. The user can accept a suggestion, ignore it, or add any other task. The whole step is optional: a user who skips it still has a working sprint. Planning is the second half of one flow that starts with the Sprint check, opened from the "Wrap up this sprint" card at the top of My Sprint (the card reads "Plan next sprint" when only planning has something to show). This is part of the "Stay on track" step of the vision idea.
 
 Vision principles served:
 - Principle 4, "Respect deadlines. Nothing with a deadline ends without being brought up, at planning or in the Expired bucket." (primary)
@@ -29,12 +29,13 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 ## 3. Behavior and edge cases
 
 ### 3.1 When planning is offered
-- Planning and the Sprint check are one flow, started from the "Wrap up this sprint" card at the top of My Sprint. The check comes first, then planning for the next sprint (see the Sprint check FSD). The check is skipped when nothing is unfinished; the flow then starts with planning, if it has something to show.
-- The flow becomes available on the check day (day ceil(0.9 x sprint length in days) of the sprint). Planning stays available until the end of the next sprint's second day. After the next sprint begins, planning applies to that sprint, which is then the active one, and tasks accepted go into it.
+- Planning and the Sprint check are one flow, started from the card at the top of My Sprint. The check comes first, then planning for the next sprint (see the Sprint check FSD). The check is skipped when nothing is unfinished; the flow then starts with planning, if it has something to show.
+- The card appears on the check day when the check or planning has something to show. It reads "Wrap up this sprint" when the check has something to show, and "Plan next sprint" when only planning has suggestions.
+- The check day is day min(ceil(0.9 x sprint length in days), sprint length - 1) of the sprint: day 6 of a 7-day sprint, day 13 of 14, day 19 of 21, day 26 of 28. Planning is available from that day and stays available until the end of the next sprint's second day. After the next sprint begins, planning applies to that sprint, which is then the active one, and tasks accepted go into it.
 - Planning can also be opened on request from a "Plan" action in My Sprint at any other time.
-- Dismissing the card or the flow is remembered, so the card does not return. The user can reopen planning from the "Plan" action. No summary is shown after planning.
-- If nothing has a deadline inside the next sprint, no card appears for planning. Planning is still available on request, where it shows only the option to add tasks.
-- At the end of onboarding, planning for the first sprint is offered once, with a clear "Skip".
+- Dismissing the card or the flow is remembered, so the user is not prompted again. The card stays reachable at the top of My Sprint until the sprint ends, and the user can reopen planning from it or from the "Plan" action. No summary is shown after planning.
+- If nothing has a deadline inside the next sprint and nothing is unfinished, no card appears. Planning is still available on request, where it shows only the option to add tasks.
+- There is no planning offer at the end of onboarding. A new user has no tasks yet, so there is nothing to suggest, and onboarding stays one tap.
 - The prompt is in-app only: the card in My Sprint. No notification is sent and no device permission is needed.
 
 ### 3.2 What is suggested
@@ -42,6 +43,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - Tasks with no deadline (Someday) are never suggested. The user can still add them (3.4).
 - Tasks with a deadline just after the next sprint ends are not suggested or shown.
 - Unfinished tasks of the ending sprint are handled only by the Sprint check.
+- A task not in any sprint whose deadline falls inside the current sprint is not suggested here. It is brought up when it is created or edited, through the optional "Add to this sprint?" offer (Buckets and Tasks FSD).
 - Both Firm and Soft tasks are suggested. Suggestions are ordered by deadline date; on the same date Firm tasks come before Soft tasks. Firm tasks carry a "Firm" label.
 - Each suggestion shows the task's title, effort in hours, deadline type, deadline date and bucket name.
 - Planning shows the total effort of the next sprint as tasks are added ("Next sprint: 6h"). There is no capacity limit and no warning. Tasks carried into the next sprint are part of that total.
@@ -49,7 +51,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - All dates are date-only and evaluated against today's date each time the app opens. A clock or time zone change never returns a task from Expired.
 
 ### 3.3 Accept and ignore
-- Accept: the task is placed in the next sprint and appears in the "Next sprint" section of My Sprint. It keeps its bucket, effort and deadline. An undo toast follows an accept; undoing returns the task to the suggestions.
+- Accept: the task is placed in the next sprint and appears in the "Next sprint" section of My Sprint. It keeps its bucket, effort and deadline, and in My Buckets it shows a "Next sprint" badge. An undo toast follows an accept; undoing returns the task to the suggestions.
 - Ignore: the task is not placed in the sprint and is not changed. It stays in its bucket. An ignored task is not suggested again for that sprint.
 - Ignoring is not final. The user can still pull the task into a sprint through the normal ways defined in the Sprints FSD.
 - There is no "accept all" action. Each suggestion is decided on its own.
@@ -65,7 +67,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - Dismissing planning shows no error or warning.
 
 ### 3.6 Empty states
-- No task has a deadline within the next sprint: no planning card appears. On request, planning shows an empty "nothing due" message and the option to add tasks.
+- No task has a deadline within the next sprint: no planning card appears (unless the check has something to show). On request, planning shows an empty "nothing due" message and the option to add tasks.
 - The user has no tasks at all: no suggestions, and nothing to add; the user can create tasks in My Sprint or My Buckets.
 - All suggestions have been accepted or ignored: planning shows that it is complete and lets the user leave.
 - Every task with a deadline in the next sprint is already in a sprint: same as "nothing to suggest".
@@ -78,7 +80,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 
 ### 3.8 Other edge cases
 - The user does not open the app until after the next sprint has begun: planning is still offered until the end of that sprint's second day, for the then-active sprint. After that it is available on request only.
-- The user edits or deletes a task while planning is open: the suggestion list reflects the current data. A deleted task disappears. A task whose deadline is changed to fall outside the sprint stops being suggested if not yet accepted. A task accepted earlier whose deadline later moves outside the sprint stays in the sprint, because the user chose it.
+- The user edits or deletes a task while planning is open: the suggestion list reflects the current data. A deleted task disappears (task deletion asks no confirmation and has a 6-second undo toast; undoing brings it back). A task whose deadline is changed to fall outside the sprint stops being suggested if not yet accepted. A task accepted earlier whose deadline later moves outside the sprint stays in the sprint, because the user chose it.
 - A task accepted into the next sprint whose deadline passes before that sprint starts moves to the Expired bucket and leaves the sprint.
 - If a change cannot be saved, the user is told and can retry; their accepted choices are not lost.
 
@@ -95,9 +97,9 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-9: Given planning is shown, when the user adds a task of their own choosing from any bucket (with or without a deadline) through the picker, then it is placed in the next sprint.
 - AC-10: Given a task is already in a sprint (including carried tasks), when planning is shown, then it is not suggested, and adding it again does not duplicate it.
 - AC-11: Given the user skips or dismisses planning, when the next sprint starts, then it starts on schedule and no task is added, changed or removed.
-- AC-12: Given planning has been dismissed, when the user continues to use the app, then no error or warning about the skipped planning is shown and the card does not return for that sprint.
+- AC-12: Given planning has been dismissed, when the user continues to use the app, then no error or warning about the skipped planning is shown, the user is not prompted again for that sprint, and the card stays reachable at the top of My Sprint until the sprint ends.
 - AC-13: Given the user never opens planning, when the next sprint starts, then My Sprint works normally and tasks can be pulled in as defined in the Sprints FSD.
-- AC-14: Given no task has a deadline within the next sprint, when My Sprint is shown, then no planning card appears; when the user opens planning on request, then no suggestions are listed and the option to add tasks is offered.
+- AC-14: Given no task has a deadline within the next sprint and nothing is unfinished, when My Sprint is shown, then no planning card appears; when the user opens planning on request, then no suggestions are listed and the option to add tasks is offered.
 - AC-15: Given the user has no network connection, when they view suggestions, accept, ignore or add tasks in planning, then everything works exactly as when online.
 - AC-16: Given V1 asks for no device permission, when the user uses planning, then it is reachable and works inside the app.
 - AC-17: Given the user accepted tasks during planning, when the app is closed and reopened, then the accepted tasks are still in the next sprint.
@@ -112,16 +114,21 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-26: Given a task in the Expired bucket whose date was in the past, when planning is shown, then it is not suggested.
 - AC-27: Given the next sprint has begun, when it is within the end of that sprint's second day, then planning is still offered for it, and tasks accepted go into the now-active sprint; after that it is available only on request.
 - AC-28: Given the user opens planning on request through the "Plan" action in My Sprint, when planning is shown, then it works as when offered from the card.
-- AC-29: Given onboarding finishes, when the first sprint starts, then planning for it is offered once with a "Skip", and skipping leaves everything unchanged.
+- AC-29: Given onboarding finishes, when My Sprint is first shown, then no planning offer, card or extra view appears, and the user is in My Sprint.
 - AC-30: Given the user is in planning, when they look for a way to create a new task, then none is offered there; new tasks are created in My Sprint or My Buckets.
 - AC-31: Given the last day of the next sprint is a task's deadline date, when planning is shown, then the task counts as inside the sprint and is suggested.
+- AC-32: Given every task in the sprint is done and planning has suggestions, when the check day begins, then the card reads "Plan next sprint" and opens planning directly; given something is unfinished, then the card reads "Wrap up this sprint" and opens the check first, then planning.
+- AC-33: Given a 7-day sprint, when its check day begins, then planning is available from day 6, one day before the last day; for 14, 21 and 28 days it is from day 13, 19 and 26.
+- AC-34: Given a task with a deadline inside the current sprint (not the next) and in no sprint, when planning is shown, then it is not suggested there.
+- AC-35: Given the card was dismissed, when the user opens My Sprint before the sprint ends, then the card is still reachable at the top and reopens the flow; given the sprint has ended, then the card for that sprint is gone.
 
 ## 5. Out of scope
 
-- Sprint check at 90% of the sprint and what happens to unfinished tasks (separate FSD, V1 feature 4), although both start from the same card.
+- Sprint check at the check day and what happens to unfinished tasks (separate FSD, V1 feature 4), although both start from the same card.
 - The Expired bucket and what happens to tasks whose deadline has passed, including extending or deleting them (separate FSD, V1 feature 5).
 - Onboarding, sprint length, back-to-back sprints, My Sprint view and the normal ways of pulling tasks in (Sprints FSD).
-- Bucket and task creation and editing details (Buckets and Tasks FSD).
+- Bucket and task creation and editing details, including the optional "Add to this sprint?" offer (Buckets and Tasks FSD).
+- A planning offer at the end of onboarding.
 - Push notifications or any other out-of-app reminder (deferred to V2).
 - Accept-all or any bulk action other than the multi-select picker.
 - Creating new tasks inside planning.
@@ -132,19 +139,6 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 
 ## 6. Open questions for the product owner
 
-Decided (see `docs/DECISIONS.md`, 2026-12-28, and `docs/PROPOSED_ANSWERS.md`):
-- Prompt delivery: an in-app card at the top of My Sprint, no notifications ("V1 prompts are in-app only...").
-- Firm and Soft both suggested, Firm first on the same date ("Firm and Soft tasks both expire...", "Planning suggests only unfinished Firm or Soft tasks...").
-- One flow with the check, availability window, dismissals remembered and reopenable, no card when nothing to say ("Planning and the sprint check are one flow...").
-- What is suggested, ordering, ignored tasks not suggested again, accepted tasks in "Next sprint", planning only adds existing tasks ("Planning suggests only...").
-- Undo toast on accept, no accept-all ("Undo toast for deleting a task or bucket and for accepting a suggestion...").
-- Effort total shown in planning ("My Sprint shows effort done versus total...").
-- Date-only deadlines, evaluated on open ("Dates and time...").
-- Pull-in at any time into the next sprint ("Tasks can be pulled into a sprint...").
-- First-sprint planning offered once at end of onboarding with "Skip" (`docs/PROPOSED_ANSWERS.md`, Sprint planning Q5).
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers no planning offer at the end of onboarding, the corrected check day min(ceil(0.9 x length in days), length - 1) with planning starting the same day, the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, and the optional "Add to this sprint?" for tasks with a deadline inside the current sprint.
 
-Still open (not covered by the decisions):
-1. When the check is not offered (nothing unfinished) but planning has suggestions, does the "Wrap up this sprint" card still appear on the check day? This FSD only says the flow then starts with planning.
-2. A task not in any sprint with a deadline inside the current sprint (not the next one) is neither suggested nor in the check, and is first brought up only when it expires. Is that acceptable against "nothing with a deadline ends without being brought up"?
-3. The once-only planning offer at the end of onboarding adds a view after the one-tap start. Please confirm it is wanted (also raised in the Sprints FSD).
-4. For a 1-week sprint the check day is the last day of the sprint (see the Sprint check FSD, Open questions 1). Planning "from the check day" therefore starts on that day too; is that acceptable?
+Still open: None open.
