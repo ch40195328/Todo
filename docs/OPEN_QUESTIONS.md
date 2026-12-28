@@ -2,11 +2,12 @@
 
 Not decided. Do not assume answers.
 
-## From the concept
-1. **Firm vs Soft:** with no priority, no final check and no expiry notifications, what actually differs? Options: Firm tasks are highlighted at sprint planning; Firm tasks move to Expired while Soft tasks quietly stay in their bucket; or keep the label only for now.
-2. **Sprint effort total:** should sprint planning show the total effort (e.g. "this sprint: 18 hours")?
-3. **Expired bucket:** can it be renamed or hidden? Can a task be pulled into a sprint directly from it?
+## Open
+1. **"Rigid":** what specifically do current apps force the user to do that they don't want to? (Asked in the interview, not answered.)
 
-## From the interview
-4. **"Rigid":** what specifically do current apps force the user to do that they don't want to? (Asked, not answered.)
-5. **V1 cut line:** does the proposed cut (sync and push notifications deferred) hold? See `roadmap/V1.md`.
+## Resolved (2026-12-28)
+- Firm vs Soft: both expire; Firm is labelled and listed first. See `DECISIONS.md`.
+- Sprint effort total: shown as done versus total, no warnings.
+- Expired bucket: system label, not renamable or deletable, shown only when non-empty, no direct pull into a sprint.
+- V1 cut line: held. Sync and push notifications deferred to V2; prompts are in-app.
+- All 102 questions in the FSDs: answered in `PROPOSED_ANSWERS.md` and recorded in `DECISIONS.md`. The FSDs themselves have not been updated to reflect them.
