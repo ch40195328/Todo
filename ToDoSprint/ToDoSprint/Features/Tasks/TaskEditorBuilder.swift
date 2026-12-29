@@ -10,6 +10,6 @@ struct TaskEditorBuilder {
     }
 
     func build(launch: TaskEditorLaunch) -> TaskEditorView {
-        fatalError("Iteration 1 stub")
+        TaskEditorView(viewModel: TaskEditorViewModel(interactor: interactor, mode: launch.mode))
     }
 }

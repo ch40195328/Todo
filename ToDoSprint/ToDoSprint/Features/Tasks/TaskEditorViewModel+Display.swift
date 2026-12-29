@@ -4,51 +4,84 @@ import Foundation
 extension TaskEditorViewModel {
     /// "New task" / "Edit task".
     var navigationTitle: String {
-        fatalError("Iteration 1 stub")
+        isNewTask ? "New task" : "Edit task"
     }
 
     /// From `Effort.allowedPoints`: "1h" ... "9h", "10h+" (AC-8).
     var effortOptions: [EffortOption] {
-        fatalError("Iteration 1 stub")
+        Effort.allowedPoints.compactMap(Effort.init(points:)).map { effort in
+            EffortOption(
+                effort: effort,
+                title: TaskTextFormat.effortShort(effort),
+                accessibilityLabel: TaskTextFormat.effortSpoken(effort)
+            )
+        }
     }
 
     /// "1h".
     var effortChipText: String {
-        fatalError("Iteration 1 stub")
+        TaskTextFormat.effortShort(effort)
     }
 
     /// "Someday", "Firm · Pick a date", "Firm · Thu 10 Jan", "Soft · Wed 16 Jan".
     var deadlineChipText: String {
-        fatalError("Iteration 1 stub")
+        guard deadlineKind != .someday else { return TaskTextFormat.kindName(.someday) }
+        let dayText = deadlineDay.map { DayFormatter.short($0, locale: locale) } ?? pickADateTitle
+        return "\(TaskTextFormat.kindName(deadlineKind)) · \(dayText)"
     }
 
     /// The bucket name.
     var bucketChipText: String {
-        fatalError("Iteration 1 stub")
+        bucketOptions.first { $0.id == bucketID }?.name ?? ""
     }
 
     /// "Firm deadlines are labelled." while Firm or Soft is chosen, else nil (DP-2 B).
     var deadlineFooterText: String? {
-        fatalError("Iteration 1 stub")
+        deadlineKind == .someday ? nil : "Firm deadlines are labelled."
     }
 
     /// "112 of 120" once the trimmed title has at least `Task.maxTitleLength - 10` characters (DP-3 B).
     var titleCounterText: String? {
-        fatalError("Iteration 1 stub")
+        Self.counterText(for: title, limit: Task.maxTitleLength)
     }
 
     /// The bucket name counter for the inline field, as in S-09.
     var newBucketNameCounterText: String? {
-        fatalError("Iteration 1 stub")
+        guard isNewBucketNameShown else { return nil }
+        return Self.counterText(for: newBucketName, limit: Bucket.maxNameLength)
     }
 
     /// New mode only: "Saved to the bucket. Add it to a sprint whenever you like."
     var caption: String? {
-        fatalError("Iteration 1 stub")
+        isNewTask ? "Saved to the bucket. Add it to a sprint whenever you like." : nil
     }
 
     /// True when anything was typed or changed since opening (blocks swipe-to-dismiss, D-17 A).
     var hasUnsavedChanges: Bool {
-        fatalError("Iteration 1 stub")
+        guard let baseline else { return false }
+        return currentFields != baseline
+    }
+
+    var isNewTask: Bool {
+        if case .new = mode { return true }
+        return false
+    }
+
+    /// The fields as they are now.
+    var currentFields: TaskEditorFields {
+        TaskEditorFields(
+            title: title,
+            effort: effort,
+            deadlineKind: deadlineKind,
+            deadlineDay: deadlineDay,
+            bucketID: bucketID,
+            newBucketName: newBucketName
+        )
+    }
+
+    /// "32 of 40" from `limit - 10` characters after trimming, also above the limit; else nil.
+    private static func counterText(for text: String, limit: Int) -> String? {
+        let count = text.trimmingCharacters(in: .whitespacesAndNewlines).count
+        return count >= limit - 10 ? "\(count) of \(limit)" : nil
     }
 }

@@ -16,6 +16,9 @@ struct BucketDetailBuilder {
     }
 
     func build(bucketID: BucketID) -> BucketDetailView {
-        fatalError("Iteration 1 stub")
+        BucketDetailView(
+            viewModel: BucketDetailViewModel(interactor: interactor, bucketID: bucketID),
+            taskEditor: taskEditor
+        )
     }
 }

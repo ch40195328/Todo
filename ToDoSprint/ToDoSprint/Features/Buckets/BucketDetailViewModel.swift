@@ -34,16 +34,44 @@ final class BucketDetailViewModel {
 
     /// Follows `bucketDetailUpdates(for:)` and maps each snapshot.
     func load() async {
-        fatalError("Iteration 1 stub")
+        for await snapshot in interactor.bucketDetailUpdates(for: bucketID) {
+            apply(snapshot)
+        }
     }
 
     /// "+" and the empty-state button: new mode, origin `.bucketDetail(bucketID)` (AC-12).
     func newTask() {
-        fatalError("Iteration 1 stub")
+        presented = TaskEditorLaunch(mode: .new(.bucketDetail(bucketID)))
     }
 
     /// Row tap: edit mode.
     func openTask(_ taskID: TaskID) {
-        fatalError("Iteration 1 stub")
+        presented = TaskEditorLaunch(mode: .edit(taskID))
+    }
+
+    /// The "+" toolbar label and the empty-state button.
+    var newTaskTitle: String { BucketDetailCopy.newTaskTitle }
+    var emptyStateSymbol: String { BucketDetailCopy.emptyStateSymbol }
+
+    // MARK: - Private
+
+    private func apply(_ snapshot: BucketDetailSnapshot?) {
+        guard let snapshot else {
+            if state != .bucketGone { state = .bucketGone }
+            return
+        }
+        let name = snapshot.bucket.name
+        if title != name { title = name }
+        let next: State
+        if snapshot.tasks.isEmpty {
+            next = .empty(BucketDetailCopy.emptyState(bucketName: name))
+        } else {
+            // The snapshot carries no day yet and the row mapper does not use it in iteration 1.
+            let today = CalendarDay(date: Date(), calendar: .autoupdatingCurrent)
+            next = .tasks(snapshot.tasks.map {
+                TaskRowDisplayMapper.display(for: $0, today: today, context: .myBuckets, locale: locale)
+            })
+        }
+        if state != next { state = next }
     }
 }
