@@ -12,7 +12,7 @@
   },
   "files": [
     { "kind": "folder", "path": "ToDoSprint", "target-membership": [ "ToDoSprint" ] },
-    { "kind": "folder", "path": "ToDoSprintTests", "target-membership": [ "ToDoSprintTests" ] },
+    { "kind": "folder", "path": "ToDoSprintTests", "opaque-folders": [ "CoreInteractor", "Data", "Domain", "Fakes", "Features", "Support" ], "target-membership": [ "ToDoSprintTests" ] },
     { "kind": "folder", "path": "ToDoSprintUITests", "target-membership": [ "ToDoSprintUITests" ] },
     {
       "kind": "group",
