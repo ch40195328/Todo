@@ -1,15 +1,19 @@
 import SwiftUI
 
 /// Chooses between launch background, S-01 and S-02 from `RootViewModel.route`.
-/// The App builds the feature views (each with its own ViewModel) and passes them in, so this View
-/// and its ViewModel know only the route (PATTERNS 7). No tab bar in iteration 0.
+/// The destinations come in as builder closures (PATTERNS 7), so this View and its ViewModel
+/// know only the route, never the Sprint feature types. No tab bar in iteration 0.
 struct RootView: View {
-    let viewModel: RootViewModel
-    private let onboarding: OnboardingView?
-    private let mySprint: MySprintView?
+    @State private var viewModel: RootViewModel
+    private let onboarding: @MainActor () -> AnyView
+    private let mySprint: @MainActor () -> AnyView
 
-    init(viewModel: RootViewModel, onboarding: OnboardingView? = nil, mySprint: MySprintView? = nil) {
-        self.viewModel = viewModel
+    init(
+        viewModel: RootViewModel,
+        onboarding: @escaping @MainActor () -> AnyView,
+        mySprint: @escaping @MainActor () -> AnyView
+    ) {
+        _viewModel = State(initialValue: viewModel)
         self.onboarding = onboarding
         self.mySprint = mySprint
     }
@@ -20,9 +24,9 @@ struct RootView: View {
             case .launching:
                 launchBackground
             case .onboarding:
-                if let onboarding { onboarding.transition(.opacity) } else { launchBackground }
+                onboarding().transition(.opacity)
             case .main:
-                if let mySprint { mySprint.transition(.opacity) } else { launchBackground }
+                mySprint().transition(.opacity)
             }
         }
         .animation(.default, value: viewModel.route)

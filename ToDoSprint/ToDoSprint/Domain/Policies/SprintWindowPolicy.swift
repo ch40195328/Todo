@@ -2,14 +2,9 @@ import Foundation
 
 /// Pure sprint date rules. Only CoreInteractor calls it; time arrives as a parameter. TSD SP 6.1.
 enum SprintWindowPolicy {
-    /// `lastDay = start + days - 1`, `nextSprintStart = start + days`.
+    /// `lastDay = start + days - 1`, `nextSprintStart = start + days` (derived by `Sprint.init(start:length:)`).
     static func sprint(start: CalendarDay, length: SprintLength) -> Sprint {
-        Sprint(
-            start: start,
-            length: length,
-            lastDay: start.adding(days: length.days - 1),
-            nextSprintStart: start.adding(days: length.days)
-        )
+        Sprint(start: start, length: length)
     }
 
     /// Sprint 1 starts today; `nextLength = length`; `previousSprintStart = nil`; `evaluatedThrough = today`.

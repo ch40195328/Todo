@@ -2,10 +2,11 @@ import SwiftUI
 
 /// S-02: large title "My Sprint", the header section and the empty state.
 struct MySprintView: View {
-    let viewModel: MySprintViewModel
+    /// Owned as state so a rebuilt View keeps its loaded display.
+    @State private var viewModel: MySprintViewModel
 
     init(viewModel: MySprintViewModel) {
-        self.viewModel = viewModel
+        _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {

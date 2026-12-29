@@ -37,6 +37,11 @@ extension Sprint {
     /// `lastDay = start + length.days - 1`, `nextSprintStart = start + length.days`.
     /// The one place this arithmetic lives; the Policy and the Manager's mapper both call it.
     init(start: CalendarDay, length: SprintLength) {
-        fatalError("Fix-round stub")
+        self.init(
+            start: start,
+            length: length,
+            lastDay: start.adding(days: length.days - 1),
+            nextSprintStart: start.adding(days: length.days)
+        )
     }
 }

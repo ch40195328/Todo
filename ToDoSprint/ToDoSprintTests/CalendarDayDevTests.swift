@@ -33,9 +33,11 @@ struct CalendarDayDevTests {
 
     @Test func formatter() {
         let day = CalendarDay(year: 2025, month: 1, day: 12)
-        #expect(DayFormatter.short(day) == "Sun 12 Jan")
-        #expect(DayFormatter.long(day) == "Sunday 12 January")
-        #expect(DayFormatter.short(CalendarDay(year: 2026, month: 12, day: 29)) == "Tue 29 Dec")
+        let britain = Locale(identifier: "en_GB")
+        #expect(DayFormatter.short(day, locale: britain) == "Sun 12 Jan")
+        #expect(DayFormatter.long(day, locale: britain) == "Sunday 12 January")
+        #expect(DayFormatter.short(CalendarDay(year: 2026, month: 12, day: 29), locale: britain) == "Tue 29 Dec")
+        #expect(DayFormatter.short(day, locale: Locale(identifier: "en_US")) == "Sun, Jan 12")
     }
 
     @Test func dayKeyRoundTrip() {

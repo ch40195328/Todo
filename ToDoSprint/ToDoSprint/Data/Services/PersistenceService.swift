@@ -29,10 +29,9 @@ final class SwiftDataPersistenceService: PersistenceService {
     }
 
     func container() throws -> ModelContainer {
-        let inMemory = self.inMemory
+        let configuration = makeConfiguration()
         return try cached.withLock { cached throws(PersistenceError) -> ModelContainer in
             if let existing = cached { return existing }
-            let configuration = ModelConfiguration(isStoredInMemoryOnly: inMemory)
             do {
                 let opened = try ModelContainer(
                     for: PersistenceSchema.schema(),
@@ -44,5 +43,13 @@ final class SwiftDataPersistenceService: PersistenceService {
                 throw PersistenceError.loadFailed
             }
         }
+    }
+
+    /// A file store at `storeURL` when given, else the default location or memory. Never removes a file.
+    private func makeConfiguration() -> ModelConfiguration {
+        if let storeURL {
+            return ModelConfiguration(url: storeURL)
+        }
+        return ModelConfiguration(isStoredInMemoryOnly: inMemory)
     }
 }

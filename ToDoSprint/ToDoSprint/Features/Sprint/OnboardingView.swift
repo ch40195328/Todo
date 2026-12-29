@@ -3,12 +3,13 @@ import SwiftUI
 /// S-01: title, body, checkmark list, footer and the "Start my first sprint" button.
 /// Full screen with no Close or Skip. At accessibility sizes the button moves to the end of the scroll content.
 struct OnboardingView: View {
-    let viewModel: OnboardingViewModel
+    /// Owned as state so a rebuilt View keeps the selection and the alert.
+    @State private var viewModel: OnboardingViewModel
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
 
     init(viewModel: OnboardingViewModel) {
-        self.viewModel = viewModel
+        _viewModel = State(initialValue: viewModel)
     }
 
     var body: some View {
@@ -74,6 +75,7 @@ struct OnboardingView: View {
         }
         .buttonStyle(.glassProminent)
         .controlSize(.large)
+        .disabled(viewModel.isStarting)
         .accessibilityIdentifier("onboarding.start")
     }
 
@@ -87,6 +89,6 @@ struct OnboardingView: View {
     }
 
     private func start() {
-        Task { await viewModel.start() }
+        _Concurrency.Task { await viewModel.start() }
     }
 }
