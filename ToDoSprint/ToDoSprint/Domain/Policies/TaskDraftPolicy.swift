@@ -16,8 +16,8 @@ enum TaskDraftPolicy {
         case .failure(let error): title = nil; issues.formUnion(error.issues)
         }
 
-        let deadline = deadline(kind: draft.deadlineKind, day: draft.deadlineDay, today: today)
-        if let issue = deadline.issue {
+        let deadlineCheck = checkedDeadline(kind: draft.deadlineKind, day: draft.deadlineDay, today: today)
+        if let issue = deadlineCheck.issue {
             issues.insert(issue)
         }
 
@@ -26,7 +26,7 @@ enum TaskDraftPolicy {
             issues.insert(.bucketRequired)
         }
 
-        guard issues.isEmpty, let title, let validDeadline = deadline.value, let bucketID else {
+        guard issues.isEmpty, let title, let validDeadline = deadlineCheck.value, let bucketID else {
             return .failure(TaskValidationError(issues: issues))
         }
         return .success(ValidatedTaskFields(title: title, effort: draft.effort, deadline: validDeadline, bucketID: bucketID))
@@ -46,7 +46,7 @@ enum TaskDraftPolicy {
     }
 
     /// Someday always drops the day (AC-10, AC-11); Firm and Soft need a day of today or later (AC-9, AC-24).
-    private static func deadline(
+    private static func checkedDeadline(
         kind: DeadlineKind,
         day: CalendarDay?,
         today: CalendarDay
