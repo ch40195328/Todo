@@ -33,8 +33,12 @@ final class OnboardingViewModel {
 
     private let interactor: any OnboardingInteractor
 
-    init(interactor: any OnboardingInteractor) {
+    /// `locale` formats the dates; tests pass en_GB.
+    private let locale: Locale
+
+    init(interactor: any OnboardingInteractor, locale: Locale = .autoupdatingCurrent) {
         self.interactor = interactor
+        self.locale = locale
     }
 
     /// Follows `onboardingUpdates()` and rebuilds `rows` when the day changes.

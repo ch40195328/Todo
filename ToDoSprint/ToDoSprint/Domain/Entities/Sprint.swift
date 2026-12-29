@@ -32,3 +32,11 @@ struct SprintPosition: Hashable, Sendable {
     let lengthInDays: Int
     let lastDay: CalendarDay
 }
+
+extension Sprint {
+    /// `lastDay = start + length.days - 1`, `nextSprintStart = start + length.days`.
+    /// The one place this arithmetic lives; the Policy and the Manager's mapper both call it.
+    init(start: CalendarDay, length: SprintLength) {
+        fatalError("Fix-round stub")
+    }
+}

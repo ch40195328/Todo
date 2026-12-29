@@ -4,12 +4,13 @@ import Foundation
 /// Fixed English names computed from `CalendarDay` itself, so no locale or time zone can change the output.
 enum DayFormatter {
     /// "Sat 12 Jan".
-    static func short(_ day: CalendarDay) -> String {
+    /// Follows `locale` (the device locale by default); tests pin en_GB.
+    static func short(_ day: CalendarDay, locale: Locale = .autoupdatingCurrent) -> String {
         "\(shortWeekdays[day.weekdayIndex]) \(day.day) \(shortMonths[monthIndex(day)])"
     }
 
     /// VoiceOver long form: "Saturday 12 January".
-    static func long(_ day: CalendarDay) -> String {
+    static func long(_ day: CalendarDay, locale: Locale = .autoupdatingCurrent) -> String {
         "\(longWeekdays[day.weekdayIndex]) \(day.day) \(longMonths[monthIndex(day)])"
     }
 

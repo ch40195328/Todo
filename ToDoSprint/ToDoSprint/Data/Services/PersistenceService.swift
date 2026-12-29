@@ -15,8 +15,17 @@ final class SwiftDataPersistenceService: PersistenceService {
     /// The cached container; nil until an open succeeds. Guarded so concurrent first calls open once.
     private let cached = Mutex<ModelContainer?>(nil)
 
+    /// A store file at this URL (tests use a temporary one to prove a real relaunch).
+    let storeURL: URL?
+
     init(inMemory: Bool) {
         self.inMemory = inMemory
+        self.storeURL = nil
+    }
+
+    init(storeURL: URL) {
+        self.inMemory = false
+        self.storeURL = storeURL
     }
 
     func container() throws -> ModelContainer {

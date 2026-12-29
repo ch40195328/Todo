@@ -33,8 +33,12 @@ final class MySprintViewModel {
 
     private let interactor: any MySprintInteractor
 
-    init(interactor: any MySprintInteractor) {
+    /// `locale` formats the dates; tests pass en_GB.
+    private let locale: Locale
+
+    init(interactor: any MySprintInteractor, locale: Locale = .autoupdatingCurrent) {
         self.interactor = interactor
+        self.locale = locale
     }
 
     /// Follows `mySprintUpdates()` and maps each snapshot to `MySprintDisplay`.
