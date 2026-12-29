@@ -1,8 +1,12 @@
 import SwiftUI
 
 /// Builds the root from its feature protocol; the destinations come in as closures built by the
-/// composition root (PATTERNS 7, TSD SP 7; iteration 0 review B1). Iteration 1 (Track 1): the tab
-/// shell shows `mySprint` and `myBuckets` as its two tabs.
+/// composition root (PATTERNS 7, TSD SP 7; iteration 0 review B1). The tab shell shows `mySprint`
+/// and `myBuckets` as its two tabs (APP-FLOW 1.1).
+///
+/// The closures run inside `RootView.body`, so they may run on every body evaluation: they must only
+/// build Views and never do real work. SwiftUI keeps the first ViewModel in `@State` and discards
+/// the extra ones.
 @MainActor
 struct RootBuilder {
     private let interactor: any AppLaunchInteractor
@@ -26,7 +30,8 @@ struct RootBuilder {
         RootView(
             viewModel: RootViewModel(interactor: interactor),
             onboarding: onboarding,
-            mySprint: mySprint
+            mySprint: mySprint,
+            myBuckets: myBuckets
         )
     }
 }

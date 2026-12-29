@@ -22,6 +22,11 @@ struct BucketListBuilder {
     }
 
     func build() -> BucketListView {
-        fatalError("Iteration 1 stub")
+        BucketListView(
+            viewModel: BucketListViewModel(interactor: interactor),
+            bucketDetail: bucketDetail,
+            bucketName: bucketName,
+            taskEditor: taskEditor
+        )
     }
 }

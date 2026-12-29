@@ -9,6 +9,13 @@ enum DefaultBucketPolicy {
         buckets: [Bucket],
         lastUsedBucketID: BucketID?
     ) -> BucketID? {
-        fatalError("Iteration 1 stub")
+        let existing = Set(buckets.map(\.id))
+        if case .bucketDetail(let id) = origin, existing.contains(id) {
+            return id
+        }
+        if let lastUsedBucketID, existing.contains(lastUsedBucketID) {
+            return lastUsedBucketID
+        }
+        return buckets.first?.id
     }
 }
