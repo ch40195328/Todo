@@ -11,6 +11,6 @@ struct BucketNameBuilder {
 
     /// `onFinished` receives the created or renamed bucket.
     func build(mode: BucketNameMode, onFinished: @escaping @MainActor (BucketID) -> Void) -> BucketNameView {
-        fatalError("Iteration 1 stub")
+        BucketNameView(viewModel: BucketNameViewModel(interactor: interactor, mode: mode), onFinished: onFinished)
     }
 }
