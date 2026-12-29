@@ -28,6 +28,9 @@ final class OnboardingViewModel {
     private(set) var isStarting = false
     var alert: SaveErrorAlert?
 
+    /// The latest options from the interactor; rows are rebuilt from them and `selected`.
+    @ObservationIgnored private var options: [SprintLengthOption] = []
+
     private let interactor: any OnboardingInteractor
 
     init(interactor: any OnboardingInteractor) {
@@ -36,15 +39,39 @@ final class OnboardingViewModel {
 
     /// Follows `onboardingUpdates()` and rebuilds `rows` when the day changes.
     func load() async {
-        fatalError("Iteration 0 stub")
+        for await snapshot in interactor.onboardingUpdates() {
+            options = snapshot.options
+            rebuildRows()
+        }
     }
 
     func select(_ length: SprintLength) {
-        fatalError("Iteration 0 stub")
+        guard length != selected else { return }
+        selected = length
+        rebuildRows()
     }
 
     /// "Start my first sprint": starts sprint 1 today with `selected`. On failure shows `alert`, keeps the selection.
+    /// The route switches to My Sprint when the stored schedule is emitted, so success needs no state here.
     func start() async {
-        fatalError("Iteration 0 stub")
+        guard !isStarting else { return }
+        isStarting = true
+        defer { isStarting = false }
+        do {
+            _ = try await interactor.startFirstSprint(length: selected)
+        } catch {
+            alert = SaveErrorAlert(
+                title: "Couldn't start your sprint",
+                message: "Your choice is still selected. Try again."
+            )
+        }
+    }
+
+    func dismissAlert() {
+        alert = nil
+    }
+
+    private func rebuildRows() {
+        rows = LengthRowDisplayMapper.rows(options: options, selected: selected)
     }
 }
