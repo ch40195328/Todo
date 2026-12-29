@@ -9,6 +9,10 @@ enum Fixtures {
         CalendarDay(year: year, month: month, day: day)
     }
 
+    /// Every date expectation ("Sat 12 Jan", "Saturday 12 January") is written for this locale
+    /// (SP TSD: formatting tests pin en_GB), so the machine locale never changes a result.
+    static let gbLocale = Locale(identifier: "en_GB")
+
     /// A length the tests know to be valid. Crashes on the iteration 0 stub, by design.
     static func weeks(_ weeks: Int) -> SprintLength {
         guard let length = SprintLength(weeks: weeks) else {
@@ -64,7 +68,7 @@ enum Fixtures {
     /// A UTC instant, for building `Date`s without the real clock.
     static func utc(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.timeZone = timeZone("UTC")
         let components = DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)
         guard let date = calendar.date(from: components) else {
             preconditionFailure("invalid UTC date in a fixture")
@@ -72,9 +76,17 @@ enum Fixtures {
         return date
     }
 
+    /// A time zone the tests know to exist. Fails with a message instead of a force unwrap.
+    static func timeZone(_ identifier: String) -> TimeZone {
+        guard let zone = TimeZone(identifier: identifier) else {
+            preconditionFailure("unknown time zone \(identifier) in a fixture")
+        }
+        return zone
+    }
+
     static func gregorian(timeZone identifier: String) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: identifier)!
+        calendar.timeZone = timeZone(identifier)
         return calendar
     }
 }

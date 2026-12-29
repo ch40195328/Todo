@@ -133,7 +133,7 @@ final class CalendarDayTests: XCTestCase {
         // Given a Buddhist calendar (year 2569 for 2026) in Auckland;
         // When converting 31 Dec 2026 11:00 UTC; Then the Gregorian day Fri 1 Jan 2027.
         var calendar = Calendar(identifier: .buddhist)
-        calendar.timeZone = TimeZone(identifier: "Pacific/Auckland")!
+        calendar.timeZone = Fixtures.timeZone("Pacific/Auckland")
         XCTAssertEqual(CalendarDay(date: Fixtures.utc(2026, 12, 31, 11, 0), calendar: calendar), Fixtures.day(2027, 1, 1))
     }
 }
