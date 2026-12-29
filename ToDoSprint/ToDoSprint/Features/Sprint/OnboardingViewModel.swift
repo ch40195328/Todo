@@ -26,7 +26,7 @@ final class OnboardingViewModel {
     /// Starts at `SprintLength.default`; never read from storage (SP AC-1, AC-4).
     private(set) var selected: SprintLength = .default
     private(set) var isStarting = false
-    var alert: SaveErrorAlert?
+    private(set) var alert: SaveErrorAlert?
 
     /// The latest options from the interactor; rows are rebuilt from them and `selected`.
     @ObservationIgnored private var options: [SprintLengthOption] = []
