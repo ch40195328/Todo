@@ -623,5 +623,5 @@ Answered by the decisions of 2026-12-28:
 6. **Interaction with planning's close** (former point 7): obsolete. Closing planning skips nothing and the S-03b `onFlowClosed` is a no-op; the card goes compact on "Not now" or a flow close and keeps counting untouched suggestions (3).
 7. **Bucket deletion and pending undo toasts**: deleting a bucket ends its tasks' toasts (BT AC-51); the check needs nothing extra (6.2).
 
-Still an interpretation, for the product owner if wanted:
-1. **Clock set back before the check day** while the check is open (consistent with "the sprint never moves back"): the check and container streams emit `.ended`, the sheet closes, and the card hides until the check day comes again. The memory stays, so the card returns in the same state. Nothing is written.
+Decided by the product owner (2026-12-28):
+1. **Clock set back before the check day** while the check is open (decided 2026-12-28, consistent with "the sprint never moves back"): the check and container streams emit `.ended` and the sheet closes, but the card stays visible until the sprint ends, in its current state, as sprint-planning UX 2.2 says. The memory stays, and nothing is written. (Earlier text hid the card until the check day returned; that is replaced.)

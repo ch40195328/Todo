@@ -92,3 +92,6 @@ Why: product owner accepted the recommended answers. If the data store cannot be
 
 ## 2026-12-28 — Firm footer wording, deleted bucket name, clock set back
 Why: product owner asked for the recommended answers to be applied. (1) The Firm footer in the task editor reads "Firm deadlines are labelled." It no longer claims Firm is listed first, because that ordering applies only in the sprint check, planning and Expired; buckets and My Sprint stay ordered by deadline then creation date (this replaces the DP-2 copy). (2) Creating a bucket, or renaming one, to the name of a bucket whose deletion can still be undone ends that deletion's undo toast, so undo can never create a duplicate name. (3) When the clock is set back and the header shows Day 1, "Plan this sprint" follows the normal rule: it shows on days 1 and 2 of a sprint after the first, and Day 1 after a clock change counts as day 1 of that sprint.
+
+## 2026-12-28 — Card when the clock is set back before the check day
+Why: product owner accepted the recommended answer. The wrap-up card stays visible until the sprint ends, in its current state, even if the clock is set back before the check day; an open check sheet closes on its own and nothing is written. A card that vanishes and reappears is more surprising than one that stays.
