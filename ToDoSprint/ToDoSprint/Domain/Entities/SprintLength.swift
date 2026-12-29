@@ -9,7 +9,8 @@ struct SprintLength: Hashable, Comparable, Sendable {
 
     /// Nil outside `allowedWeeks`.
     init?(weeks: Int) {
-        fatalError("Iteration 0 stub")
+        guard Self.allowedWeeks.contains(weeks) else { return nil }
+        self.weeks = weeks
     }
 
     private init(unchecked weeks: Int) {
