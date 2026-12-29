@@ -9,6 +9,27 @@ enum BucketNamePolicy {
         existing: [Bucket],
         excluding: BucketID?
     ) -> Result<String, BucketNameError> {
-        fatalError("Iteration 1 stub")
+        let name = rawName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty {
+            return .failure(.empty)
+        }
+        if name.count > Bucket.maxNameLength {
+            return .failure(.tooLong(limit: Bucket.maxNameLength))
+        }
+        if equalIgnoringCase(name, Bucket.reservedName) {
+            return .failure(.reserved)
+        }
+        let taken = existing.first { bucket in
+            bucket.id != excluding && equalIgnoringCase(bucket.name, name)
+        }
+        if let taken {
+            return .failure(.duplicate(existingName: taken.name))
+        }
+        return .success(name)
+    }
+
+    /// Locale-independent, case-insensitive comparison (TSD BT 6.1 rule 5).
+    private static func equalIgnoringCase(_ lhs: String, _ rhs: String) -> Bool {
+        lhs.compare(rhs, options: .caseInsensitive) == .orderedSame
     }
 }
