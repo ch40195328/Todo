@@ -8,11 +8,54 @@ enum TaskDraftPolicy {
         today: CalendarDay,
         knownBucketIDs: Set<BucketID>
     ) -> Result<ValidatedTaskFields, TaskValidationError> {
-        fatalError("Iteration 1 stub")
+        var issues = Set<TaskValidationIssue>()
+
+        let title: String?
+        switch validateTitle(draft.title) {
+        case .success(let trimmed): title = trimmed
+        case .failure(let error): title = nil; issues.formUnion(error.issues)
+        }
+
+        let deadline = deadline(kind: draft.deadlineKind, day: draft.deadlineDay, today: today)
+        if let issue = deadline.issue {
+            issues.insert(issue)
+        }
+
+        let bucketID = draft.bucketID.flatMap { knownBucketIDs.contains($0) ? $0 : nil }
+        if bucketID == nil {
+            issues.insert(.bucketRequired)
+        }
+
+        guard issues.isEmpty, let title, let validDeadline = deadline.value, let bucketID else {
+            return .failure(TaskValidationError(issues: issues))
+        }
+        return .success(ValidatedTaskFields(title: title, effort: draft.effort, deadline: validDeadline, bucketID: bucketID))
     }
 
     /// The title rules alone; the trimmed title on success.
+    /// Leading and trailing spaces and line breaks are removed; inner ones are kept.
     static func validateTitle(_ raw: String) -> Result<String, TaskValidationError> {
-        fatalError("Iteration 1 stub")
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty {
+            return .failure(TaskValidationError(issues: [.titleEmpty]))
+        }
+        if trimmed.count > Task.maxTitleLength {
+            return .failure(TaskValidationError(issues: [.titleTooLong(limit: Task.maxTitleLength)]))
+        }
+        return .success(trimmed)
+    }
+
+    /// Someday always drops the day (AC-10, AC-11); Firm and Soft need a day of today or later (AC-9, AC-24).
+    private static func deadline(
+        kind: DeadlineKind,
+        day: CalendarDay?,
+        today: CalendarDay
+    ) -> (value: Deadline?, issue: TaskValidationIssue?) {
+        if kind == .someday {
+            return (.someday, nil)
+        }
+        guard let day else { return (nil, .deadlineDateRequired) }
+        guard day >= today else { return (nil, .deadlineDateInPast) }
+        return (kind == .firm ? .firm(day) : .soft(day), nil)
     }
 }
