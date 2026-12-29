@@ -1,7 +1,8 @@
 import Foundation
 import Observation
 
-/// Decides what the app shows: launching, onboarding or the main screen. TSD SP 8.1 (iteration 0 subset).
+/// Decides what the app shows: launching, onboarding, the main tabs or the launch alert.
+/// TSD SP 8.1, iteration 1 subset (no day-evaluation issue alert yet).
 @MainActor
 @Observable
 final class RootViewModel {
@@ -9,9 +10,14 @@ final class RootViewModel {
         case launching
         case onboarding
         case main
+        /// The store cannot be opened (SP AC-66); the plain launch background shows behind the alert.
+        case loadFailed
     }
 
     private(set) var route: Route = .launching
+
+    /// Non-nil exactly in `.loadFailed`.
+    private(set) var launchAlert: LaunchAlertDisplay? = nil
 
     private let interactor: any AppLaunchInteractor
 
@@ -20,7 +26,7 @@ final class RootViewModel {
     }
 
     /// Called from the View's `.task`: prepares the launch, then follows `appRouteUpdates()`.
-    /// Iteration 0: if the store cannot be opened the route stays `.launching` (the launch alert comes later).
+    /// Iteration 1 (Track 1): a `loadFailed` sets `.loadFailed` and `launchAlert`; day changes are observed.
     func start() async {
         do {
             try await interactor.prepareForLaunch()
@@ -33,5 +39,15 @@ final class RootViewModel {
                 route = next
             }
         }
+    }
+
+    /// "Try Again" on the launch alert: runs `start()` again.
+    func retryLaunch() async {
+        fatalError("Iteration 1 stub")
+    }
+
+    /// `scenePhase == .active`: forwards to `appDidBecomeActive()`.
+    func sceneBecameActive() async {
+        fatalError("Iteration 1 stub")
     }
 }

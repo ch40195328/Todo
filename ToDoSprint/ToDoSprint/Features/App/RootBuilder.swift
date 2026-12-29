@@ -1,30 +1,32 @@
 import SwiftUI
 
-/// Builds the root from the feature protocols and composes the child builders (PATTERNS 7, TSD SP 7).
-/// The App passes the one `CoreInteractor` as each protocol.
+/// Builds the root from its feature protocol; the destinations come in as closures built by the
+/// composition root (PATTERNS 7, TSD SP 7; iteration 0 review B1). Iteration 1 (Track 1): the tab
+/// shell shows `mySprint` and `myBuckets` as its two tabs.
 @MainActor
 struct RootBuilder {
     private let interactor: any AppLaunchInteractor
-    private let onboardingBuilder: OnboardingBuilder
-    private let mySprintBuilder: MySprintBuilder
+    private let onboarding: @MainActor () -> AnyView
+    private let mySprint: @MainActor () -> AnyView
+    private let myBuckets: @MainActor () -> AnyView
 
     init(
         interactor: any AppLaunchInteractor,
-        onboardingInteractor: any OnboardingInteractor,
-        mySprintInteractor: any MySprintInteractor
+        onboarding: @escaping @MainActor () -> AnyView,
+        mySprint: @escaping @MainActor () -> AnyView,
+        myBuckets: @escaping @MainActor () -> AnyView
     ) {
         self.interactor = interactor
-        self.onboardingBuilder = OnboardingBuilder(interactor: onboardingInteractor)
-        self.mySprintBuilder = MySprintBuilder(interactor: mySprintInteractor)
+        self.onboarding = onboarding
+        self.mySprint = mySprint
+        self.myBuckets = myBuckets
     }
 
     func build() -> RootView {
-        let onboardingBuilder = onboardingBuilder
-        let mySprintBuilder = mySprintBuilder
-        return RootView(
+        RootView(
             viewModel: RootViewModel(interactor: interactor),
-            onboarding: { AnyView(onboardingBuilder.build()) },
-            mySprint: { AnyView(mySprintBuilder.build()) }
+            onboarding: onboarding,
+            mySprint: mySprint
         )
     }
 }
