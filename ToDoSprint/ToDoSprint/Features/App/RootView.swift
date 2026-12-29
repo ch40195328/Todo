@@ -21,7 +21,7 @@ struct RootView: View {
     var body: some View {
         ZStack {
             switch viewModel.route {
-            case .launching:
+            case .launching, .loadFailed:
                 launchBackground
             case .onboarding:
                 onboarding().transition(.opacity)

@@ -47,4 +47,9 @@ final class FakeAppLaunchInteractor: AppLaunchInteractor {
         if let current { continuation.yield(current) }
         return stream
     }
+
+    /// Iteration 1 stub conformance: no-ops, not recorded.
+    func appDidBecomeActive() async {}
+
+    func observeDayChanges() async {}
 }

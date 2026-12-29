@@ -26,4 +26,13 @@ final class FakeDayManager: DayManager {
     func today() -> CalendarDay {
         state.withLock { $0.today }
     }
+
+    /// Iteration 1 stub conformance: today once, no later changes.
+    func dayUpdates() -> AsyncStream<CalendarDay> {
+        let (stream, continuation) = AsyncStream<CalendarDay>.makeStream()
+        continuation.yield(today())
+        return stream
+    }
+
+    func appDidBecomeActive() async {}
 }

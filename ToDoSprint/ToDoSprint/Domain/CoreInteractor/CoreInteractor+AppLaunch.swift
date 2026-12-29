@@ -16,4 +16,12 @@ extension CoreInteractor: AppLaunchInteractor {
             schedule == nil ? AppRoute.onboarding : AppRoute.main
         }
     }
+
+    func appDidBecomeActive() async {
+        fatalError("Iteration 1 stub")
+    }
+
+    func observeDayChanges() async {
+        fatalError("Iteration 1 stub")
+    }
 }

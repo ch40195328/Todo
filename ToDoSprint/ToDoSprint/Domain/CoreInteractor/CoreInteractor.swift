@@ -6,10 +6,19 @@ import Foundation
 @MainActor
 final class CoreInteractor {
     let sprintManager: any SprintManager
+    let bucketManager: any BucketManager
+    let taskManager: any TaskManager
     let dayManager: any DayManager
 
-    init(sprintManager: any SprintManager, dayManager: any DayManager) {
+    init(
+        sprintManager: any SprintManager,
+        bucketManager: any BucketManager,
+        taskManager: any TaskManager,
+        dayManager: any DayManager
+    ) {
         self.sprintManager = sprintManager
+        self.bucketManager = bucketManager
+        self.taskManager = taskManager
         self.dayManager = dayManager
     }
 }
