@@ -14,10 +14,11 @@ final class DefaultDayManager: DayManager {
     }
 
     func now() -> Date {
-        fatalError("Iteration 0 stub")
+        clock.now()
     }
 
+    /// The civil day of `now()` in the clock calendar's (current) time zone.
     func today() -> CalendarDay {
-        fatalError("Iteration 0 stub")
+        CalendarDay(date: clock.now(), calendar: clock.calendar)
     }
 }
