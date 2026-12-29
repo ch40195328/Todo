@@ -679,7 +679,7 @@ struct TaskRowDisplay: Identifiable, Hashable {
 - Display:
   - `effortOptions: [EffortOption]` from `Effort.allowedPoints` ("1h" ... "9h", "10h+") (AC-8);
   - `deadlineChipText` ("Someday", "Firm · Pick a date", "Firm · Thu 10 Jan"); `bucketChipText`;
-  - `deadlineFooterText: String?` = "Firm deadlines are labelled and listed first on their date." while Firm or Soft is chosen, else nil (DP-2 B; see open point 2);
+  - `deadlineFooterText: String?` = "Firm deadlines are labelled." while Firm or Soft is chosen, else nil (DP-2 B, wording decided 2026-12-28);
   - `titleCounterText: String?` (DP-3 B): "112 of 120" once the trimmed title has at least `Task.maxTitleLength - 10` characters, including over the limit; same VoiceOver rule as 8.3;
   - `calendarLowerBound: CalendarDay` (today; days before are unavailable, AC-24); `isDeadlineSectionExpanded`;
   - `caption: String?` (new only, per origin);
@@ -886,12 +886,12 @@ Answered by the decisions of 2026-12-28 (previously listed as interpretations):
 8. The store failing to open at launch shows "Can't open your tasks" with "Try Again" and nothing about lost data (5.6).
 9. DP-1 A (stay on S-07), DP-2 B (Firm footer), DP-3 B (live counter) are built (8.1, 8.3, 8.4).
 
-Open, for the product owner (no FSD text changed):
+Decided by the product owner on 2026-12-28 (no FSD text changed; option A in both):
 1. **A deleted bucket's name taken while its undo toast is pending.** Without assistive technology, the user can delete "Work" and create (or rename another bucket to) "work" within 6 seconds. Undoing the deletion would then create two buckets with the same name, against AC-21. Options:
-   - A (built, recommended): creating or renaming a bucket to that name ends the deletion's undo toast, as a bucket deletion ends its tasks' toasts (5.5 item 2).
+   - A (built, decided): creating or renaming a bucket to that name ends the deletion's undo toast, as a bucket deletion ends its tasks' toasts (5.5 item 2).
    - B: keep the toast, and refuse the undo when tapped (it disappears without restoring).
    The guard (6.12) is built under both options. If B is chosen, only the call to `barsEndedByBucketName` is removed.
 2. **The Firm footer and the bucket order.** DP-2's footer says Firm deadlines are "listed first on their date". That holds in the sprint check, planning and Expired (Firm first), but not in a bucket or My Sprint, which BT 3.2 and the decisions order by deadline then creation date only. Options:
-   - A (recommended): keep the orders; reword the footer to "Firm deadlines are labelled, and listed first on their date when you wrap up a sprint." Copy change only.
+   - A (decided): keep the orders; the footer reads "Firm deadlines are labelled." Copy change only.
    - B: add Firm-before-Soft to `bucketOrder` too. This changes approved FSD ordering (BT 3.2, AC-25; SP Next sprint order) and needs an FSD change.
-   Built as the decided footer text until answered.
+   Built with the decided footer text.

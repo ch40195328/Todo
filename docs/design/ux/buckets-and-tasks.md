@@ -198,7 +198,7 @@ This section covers the editor opened from S-07 and S-08, and edit mode from any
    - Bucket: symbol `folder`, the bucket name. Menu: the existing buckets in creation order, current one checked (AC-12, AC-13). No "New bucket" item.
 4. Inline deadline section (shown after tapping the Deadline chip, collapses on a second tap):
    - Segmented control "Firm", "Soft", "Someday".
-   - While Firm or Soft is chosen, a one-line footer under the control (DP-2 B): "Firm deadlines are labelled and listed first on their date." (`.footnote`, secondary). Hidden for Someday.
+   - While Firm or Soft is chosen, a one-line footer under the control (DP-2 B): "Firm deadlines are labelled." (`.footnote`, secondary). Hidden for Someday.
    - Firm or Soft: the row label "Pick a date" and a system calendar (`UICalendarView`, single date) on the current month, no day selected in new mode, the saved date selected in edit mode; days before today unavailable (AC-24, D-15 A).
    - Someday: the calendar is hidden and any date is cleared (AC-10, AC-11).
    - Choosing a day updates the chip; the section stays open until the user taps the chip or another field.
