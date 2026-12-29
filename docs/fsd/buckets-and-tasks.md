@@ -37,8 +37,8 @@ Terminology: "task" is the official term (a "ticket" means the same thing). Buck
 - An "Inbox" bucket is created at first launch. It can be renamed and deleted like any other user-created bucket.
 - Create: the user supplies a name. Leading and trailing spaces are ignored. An empty or whitespace-only name is not accepted. A name can be at most 40 characters.
 - Duplicate names are not allowed, compared without regard to upper or lower case. "Expired" is a reserved name and cannot be used for a user-created bucket.
-- Rename: the user can change the name of any user-created bucket at any time, under the same name rules. The tasks in it are unaffected.
-- Delete: allowed at any time, including with open tasks. Deleting a bucket deletes its open tasks, including tasks that are in the sprint and tasks that are in the Expired bucket (they show their original bucket there). It also removes the bucket's done tasks from the "Done" section of My Sprint. The confirmation states how many tasks will be deleted. After deleting, an undo toast is shown (see 3.2, "Undo toasts"). Undoing restores the bucket and its tasks, including their sprint membership and their entries in the "Done" section.
+- Rename: the user can change the name of any user-created bucket at any time, under the same name rules. The tasks in it are unaffected. Renaming a bucket to a different letter case of its own current name (for example "work" to "Work") is allowed; it is not a duplicate of itself.
+- Delete: allowed at any time, including with open tasks. Deleting a bucket deletes its open tasks, including tasks that are in the sprint and tasks that are in the Expired bucket (they show their original bucket there). It also removes the bucket's done tasks from the "Done" section of My Sprint. The confirmation states how many tasks will be deleted. After deleting, an undo toast is shown (see 3.2, "Undo toasts"). Undoing restores the bucket and its tasks, including their sprint membership and their entries in the "Done" section. Deleting a bucket also ends any undo toast still pending for one of its tasks (for example a task just deleted or marked done from that bucket): that undo is no longer offered, so a task can never be restored into a bucket that no longer exists.
 - The system Expired bucket is covered by its own FSD. It cannot be created, renamed or deleted from this feature, and appears in My Buckets only when it holds tasks.
 - A task in the active sprint shows a small "This sprint" badge, and a task in the "Next sprint" section shows a "Next sprint" badge, in its bucket in My Buckets. Carried tasks show the badge of the sprint they are in, like any other task.
 
@@ -51,7 +51,7 @@ A task has:
 - No priority in V1.
 
 Defaults and fast capture:
-- The only thing required to save a task is a title. Defaults: effort 1, deadline none (Someday), bucket = the bucket the user is in, or the last used bucket when created from My Sprint or from the My Buckets overview.
+- The only thing required to save a task is a title. Leading and trailing spaces in the title are ignored (the title is saved trimmed), and a title of only spaces counts as empty. Defaults: effort 1, deadline none (Someday), bucket = the bucket the user is in, or the last used bucket when created from My Sprint or from the My Buckets overview. The last used bucket is the bucket of the most recently created task.
 - If the last used bucket no longer exists (it was deleted), the default bucket is the first remaining bucket in creation order. If no bucket remains, see 3.3.
 - A task whose deadline type is none has no deadline date.
 - Changing a task from Firm or Soft to none removes its date. Changing from none to Firm or Soft requires a date.
@@ -61,10 +61,10 @@ Defaults and fast capture:
 Ordering: tasks in a bucket are ordered by deadline (soonest first, tasks with no deadline last), then by creation date. There is no manual reordering.
 
 Offer to add to the current sprint:
-- When a task that is in no sprint is saved with a Firm or Soft deadline that falls inside the current sprint, and that deadline is newly set or changed by this save, the app offers "Add to this sprint?". A task created with such a deadline counts as newly set. The sprint includes its last day and today.
+- When a task that is in no sprint is saved with a Firm or Soft deadline that falls inside the current sprint, and that deadline date is newly set or changed by this save, the app offers "Add to this sprint?". A task created with such a deadline counts as newly set. The sprint includes its last day and today.
 - The offer is one tap and optional. Ignoring or dismissing it leaves the task where it is, with no further consequence.
-- Once the offer for a task and a given deadline has been ignored, it is not repeated for that same task and deadline, even if the task is edited and saved again. If the deadline is later changed, the offer can appear again.
-- The offer is not shown for a task with no deadline, a deadline outside the current sprint, a task already in a sprint, or a save that does not set or change the deadline.
+- Once the offer for a task and a given deadline date has been ignored, it is not repeated for that same task and date, even if the task is edited and saved again. If the deadline date is later changed, the offer can appear again.
+- The offer is not shown for a task with no deadline, a deadline outside the current sprint, a task already in a sprint, or a save that does not set or change the deadline date.
 - Accepting follows the same rules as "Add to this sprint" in the Sprints FSD.
 
 Editing, moving and removing:
@@ -75,7 +75,7 @@ Editing, moving and removing:
   - If it was in the active sprint, it shows in the "Done" section of My Sprint until that sprint ends. Tapping the checkmark of a done task there un-does it while the sprint is active; tapping the row opens its details (see the Sprints FSD).
   - If it was in no sprint (including a task marked done from the Expired bucket), it is completed and simply leaves the view. The only way to bring it back is the undo toast shown right after marking it done. Tapping to un-do applies only to tasks in the sprint's "Done" section.
   - A task that is in the "Next sprint" section cannot be marked done until that sprint starts. This applies everywhere a task can be marked done, including its details and its row in My Buckets. When the sprint starts and the task becomes part of the active sprint, it can be marked done like any other.
-- The user can delete a task. No confirmation is asked: the task is deleted at once and an undo toast is shown (see "Undo toasts" below); undoing restores the task. Deleting a task also removes it from any sprint.
+- The user can delete a task. No confirmation is asked: the task is deleted at once and an undo toast is shown (see "Undo toasts" below); undoing restores the task in its bucket. Deleting a task also removes it from any sprint.
 - "Add to sprint" is available on a task in My Buckets and offers two choices, "Add to this sprint" and "Add to next sprint" (see the Sprints FSD for what they do). No bulk actions exist in this feature.
 - Behavior of edits to a task that is in a sprint is defined by the Sprints FSD. This feature only guarantees that the edits are saved.
 
@@ -84,6 +84,7 @@ Undo toasts:
 - Normally the toast stays for 6 seconds.
 - While VoiceOver or Switch Control is running, the toast stays until the user's next action instead of timing out. "The user's next action" means an action that changes data (for example adding, editing, deleting, completing or moving something, or using another undo). Moving VoiceOver focus, or changing screens, does not end the undo; the toast stays available.
 - Tapping undo within that time restores the item; when the time passes without a tap, the action stays.
+- Deleting a bucket ends the pending undo toasts of the tasks in it (see 3.1).
 
 ### 3.3 Empty states and no-bucket case
 - First launch: the "Inbox" bucket exists, so My Buckets shows it, empty, with an invitation to add a task.
@@ -107,7 +108,7 @@ Undo toasts:
 - AC-4: Given a bucket containing open tasks, some of them in the active sprint or in the Expired bucket, when the user chooses delete and confirms, then the bucket and all its open tasks are removed, including from the sprint and from Expired, and an undo toast is shown.
 - AC-5: Given the user chooses delete on a bucket, when they cancel the confirmation, then the bucket and its tasks are unchanged.
 - AC-6: Given the user is creating a task, when they enter only a title and save, then the task is saved with effort 1, deadline none (Someday) and the current or last used bucket.
-- AC-7: Given the user is creating a task, when they save with an empty title, then the task is not created and the user is told a title is required.
+- AC-7: Given the user is creating a task, when they save with an empty title or a title of only spaces, then the task is not created and the user is told a title is required.
 - AC-8: Given the user is creating a task, when they set the effort, then only whole values from 1 to 10 can be chosen, shown as hours (for example "2h", and "10h+" for 10).
 - AC-9: Given the user is creating or editing a task, when they set the deadline type to Firm or Soft, then they must provide a deadline date before saving.
 - AC-10: Given the user is creating or editing a task, when they set the deadline type to none (Someday), then no deadline date is stored or shown.
@@ -137,7 +138,7 @@ Undo toasts:
 - AC-34: Given a bucket with done tasks shown in the sprint's "Done" section, when the user deletes the bucket and confirms, then those done tasks are removed from the "Done" section; when the user undoes the deletion, then they reappear there.
 - AC-35: Given an open task that is in no sprint, when the user marks it done, then it leaves the view, no "Done" entry is shown for it, and an undo toast is shown that restores it as an open task if tapped.
 - AC-36: Given a task that was marked done while in no sprint and its undo toast has gone, when the user looks anywhere in the app, then the task is not listed and cannot be un-done by tapping.
-- AC-37: Given a task is in the active sprint, when the user views its bucket in My Buckets, then its badge reads "This sprint"; given a task is in the "Next sprint" section (carried or not), then its badge reads "Next sprint".
+- AC-37: Given a task is in the active sprint, when the user views it in My Buckets, then its badge reads "This sprint"; given a task is in the "Next sprint" section (carried or not), then its badge reads "Next sprint".
 - AC-38: Given a task in a bucket in My Buckets that is in no sprint, when the user chooses "Add to sprint", then exactly two choices are offered, "Add to this sprint" and "Add to next sprint".
 - AC-39: Given a task with no sprint, when the user saves it (new or edited) so that a Firm or Soft deadline on any day from today to the sprint's last day is newly set or changed, then an optional "Add to this sprint?" offer is shown; when the user accepts, then the task is in the current sprint, and when they ignore it, then the task stays in its bucket only.
 - AC-40: Given the user saves a task with no deadline, with a deadline after the current sprint's last day, or that is already in a sprint, when saving completes, then no "Add to this sprint?" offer is shown.
@@ -149,6 +150,9 @@ Undo toasts:
 - AC-46: Given a task in the sprint's "Done" section, when the user taps its checkmark, then it is un-done; when the user taps the row elsewhere, then its details open and its done state is unchanged.
 - AC-47: Given VoiceOver or Switch Control is running and an undo toast is shown, when the user only moves VoiceOver focus or changes screens, then the toast stays and undo is still available; when the user then makes a change to data, then the toast ends.
 - AC-48: Given the edit sheet of an open task is showing and the user has typed text, when the task expires (for example its deadline passes at midnight), then the sheet switches in place to the Expired task details and the typed text is kept, not lost.
+- AC-49: Given the user is creating or editing a task, when the title has leading or trailing spaces and the user saves, then the task is saved with the title trimmed of those spaces.
+- AC-50: Given an existing bucket named "work", when the user renames it to "Work" (a different letter case of its own name), then the rename is accepted and the bucket shows "Work"; renaming another bucket to "work" is still refused as a duplicate (AC-21).
+- AC-51: Given the user deletes a task, or marks a task done while in no sprint, and its undo toast is still showing, when the user deletes the bucket the task belonged to, then that task's undo toast ends and the task is not restored by it; the bucket deletion's own undo toast applies instead.
 
 ## 5. Out of scope
 
@@ -169,6 +173,6 @@ Undo toasts:
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28), including task deletion without confirmation and the undo toast (6 seconds, or until the next action that changes data with VoiceOver or Switch Control), an edit sheet switching in place to the Expired task details when its task expires while open (typed text kept), done tasks outside a sprint, no Done on Next sprint tasks, the sprint badge, the two pull-in choices, the optional "Add to this sprint?" offer (only when a deadline is newly set or changed, not repeated once ignored), the default bucket after deletion, and the Expired bucket's position first in My Buckets.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28), including task deletion without confirmation and the undo toast (6 seconds, or until the next action that changes data with VoiceOver or Switch Control), an edit sheet switching in place to the Expired task details when its task expires while open (typed text kept), done tasks outside a sprint, no Done on Next sprint tasks, the sprint badge, the two pull-in choices, the optional "Add to this sprint?" offer (only when a deadline date is newly set or changed, not repeated once ignored), the default bucket after deletion, the last used bucket, trimmed titles, case-only bucket rename, undo toasts ending when their bucket is deleted, and the Expired bucket's position first in My Buckets.
 
 Still open: none.

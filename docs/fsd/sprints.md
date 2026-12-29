@@ -15,6 +15,7 @@ This feature covers:
 - Pulling any task from any bucket into the current or the next sprint, and sending tasks back.
 - The My Sprint view, including the "Next sprint" and "Done" sections.
 - Creating a task from within My Sprint.
+- The launch state when the app's data cannot be opened.
 
 Vision principles served:
 - Principle 5, "The user picks what goes into a sprint. The app helps; it never decides." (primary)
@@ -58,9 +59,9 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" ar
 - Sprints run back to back: when one ends, the next begins immediately, with no gap. Sprints start and end at local midnight.
 - Exactly one sprint is active at any time. There is no ending, pausing or restarting of sprints, and there is no sprint history in V1.
 - My Sprint shows the sprint's position and last day, for example "Day 5 of 14, last day Sat 12 Jan". The last day counts as part of the sprint; the next sprint begins at the local midnight after it.
-- "When the app opens" means both a launch and returning to the app from the background. Everything is evaluated against today's date each time the app opens in that sense. A manual clock change or time zone change never returns a task from the Expired bucket.
+- "When the app opens" means both a launch and returning to the app from the background. Everything is evaluated against today's date each time the app opens in that sense. A manual clock change or time zone change never returns a task from the Expired bucket. If the clock is set back, the sprint never moves back to an earlier sprint, and if today then falls before the sprint's first day, the header shows "Day 1".
 - While the app stays open, the day change at local midnight is also evaluated: the sprint position, sprint rollover, carrying and expiry take effect at local midnight and the open screens update, without the user having to leave and return. If a task expires while its edit sheet is open, the sheet switches in place to the Expired task details and typed text is kept (Buckets and Tasks FSD, Expired bucket FSD).
-- Sprints that pass unseen are not backfilled. The current sprint is the one containing today. Unfinished tasks of earlier sprints that had no decision are carried into the current sprint once, marked "carried". Tasks that were in the "Next sprint" section of a sprint that has passed move into the current sprint without a "carried" mark, as at a normal rollover. Nothing else is shown about the missed sprints. Tasks whose deadline passed in the meantime are in the Expired bucket instead (see the Expired bucket FSD).
+- Sprints that pass unseen are not backfilled. The current sprint is the one containing today. Unfinished tasks of earlier sprints that had no decision are carried into the current sprint once, marked "carried". Tasks that were in the "Next sprint" section of a sprint that has passed move into the current sprint without a "carried" mark, as at a normal rollover (a task that was already carried keeps its carried count, see the Sprint check FSD). Nothing else is shown about the missed sprints. Tasks whose deadline passed in the meantime are in the Expired bucket instead (see the Expired bucket FSD).
 - What happens to unfinished tasks when a sprint ends: those with no decision are carried into the next sprint, marked "carried" (defined in the Sprint check FSD).
 
 ### 3.4 Pulling tasks into a sprint and sending them back
@@ -77,8 +78,8 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" ar
 - A task in the Expired bucket cannot be pulled into a sprint directly. Its deadline must be extended first (see the Expired bucket FSD).
 - The app is silent when a task is pulled in whose deadline is after the sprint ends. A task with a deadline already passed cannot be pulled in, because it is in Expired.
 - The app never adds a task to a sprint on its own. Suggestions belong to the Sprint planning FSD, and there the user decides. The "Add to this sprint?" offer is only a suggestion; ignoring it changes nothing.
-- A task can be removed from a sprint at any time with the action "Send back to bucket" (the same name as in the Sprint check). The task stays in its bucket with its attributes unchanged. If the task was carried, its carried count is reset to zero.
-- Deleting a task (no confirmation; undo toast), or deleting a bucket whose tasks are in the sprint, removes those tasks from the sprint. Deleting a bucket also removes its done tasks from the "Done" section. Undoing restores the sprint membership and the "Done" entries. Undo toast timing is as defined in the Buckets and Tasks FSD ("Undo toasts"): 6 seconds, or until the user's next action that changes data while VoiceOver or Switch Control is running; moving VoiceOver focus or changing screens does not end the undo. It applies to every undo toast and to the "Marked done" and "Added to next sprint" toasts alike.
+- A not-done task in the current sprint or in the "Next sprint" section can be removed from the sprint at any time with the action "Send back to bucket" (the same name as in the Sprint check). The task stays in its bucket with its attributes unchanged. If the task was carried, its carried count is reset to zero. No undo toast is shown after "Send back to bucket"; the user can add the task to a sprint again. Tasks in the "Done" section have no "Send back to bucket".
+- Deleting a task (no confirmation; undo toast), or deleting a bucket whose tasks are in the sprint, removes those tasks from the sprint. Deleting a bucket also removes its done tasks from the "Done" section. Undoing restores the sprint membership and the "Done" entries. Undo toast timing is as defined in the Buckets and Tasks FSD ("Undo toasts"): 6 seconds, or until the user's next action that changes data while VoiceOver or Switch Control is running; moving VoiceOver focus or changing screens does not end the undo. It applies to every undo toast and to the "Marked done" and "Added to next sprint" toasts alike. Deleting a bucket ends the pending undo toasts of its tasks.
 - A task whose deadline passes while it is in a sprint leaves the sprint and moves to the Expired bucket.
 - Editing a task in the sprint (title, effort, deadline, bucket) is allowed and saved. The task stays in the sprint, and My Sprint reflects the change.
 
@@ -90,7 +91,7 @@ My Sprint is one of the two core views. It shows:
 - The tasks of the active sprint, each with title, effort in hours, deadline type (Firm carries a "Firm" label) and date if any, and bucket name. Carried tasks show "carried" and the number of times carried.
 - Not-done tasks before done tasks; within each group, by deadline (soonest first, none last), then creation date. No manual reordering, no limit on the number of tasks.
 - A "Done" section with tasks marked done in this sprint. Done tasks stay there until the sprint ends. Tapping a done task's checkmark un-does it while its sprint is active; tapping the row opens the task's details and changes nothing.
-- A "Next sprint" section with tasks already placed in the next sprint (added by the user, accepted in planning, or carried). It is shown only when it has tasks. A task in this section cannot be marked done until that sprint starts: no way to mark it done is offered on its row, in My Buckets, or in its details. It can still be edited and sent back to its bucket.
+- A "Next sprint" section with tasks already placed in the next sprint (added by the user, accepted in planning, or carried). It is shown only when it has tasks. Its tasks are ordered by deadline (soonest first, none last), then creation date. A task in this section cannot be marked done until that sprint starts: no way to mark it done is offered on its row, in My Buckets, or in its details. It can still be edited and sent back to its bucket.
 - A way to create a task and a way to pull existing tasks in ("Add tasks").
 
 Other behavior:
@@ -103,11 +104,12 @@ Other behavior:
 - If no bucket exists, the user is asked to create one inline.
 - Creating the task works with no network connection. If saving fails, the user is told and the entered text is not lost.
 
-### 3.7 Empty states
+### 3.7 Empty states and launch state
 - First launch before onboarding completes: onboarding is shown, not My Sprint.
 - Active sprint with no tasks: My Sprint shows an empty state that explains a sprint is where the user commits to tasks, and offers both creating a new task and pulling an existing one. If there are no open tasks to pull, that option is not offered.
 - All tasks in the sprint are done: My Sprint still shows them in the "Done" section and does not end the sprint early.
 - Pulling when no open task is available shows an empty state saying there is nothing to pull.
+- Launch state, data cannot be opened: if the app's stored data cannot be opened at launch, the app shows a plain alert, "Can't open your tasks", with a "Try Again" button. The alert says nothing about lost data. Choosing "Try Again" tries to open the data again.
 
 ### 3.8 Offline and permissions
 - V1 stores data on one device. Everything in this feature works with no network connection and requires no account.
@@ -136,12 +138,12 @@ Other behavior:
 - AC-17: Given a done task, when the user looks for tasks to pull into a sprint, then the done task is not offered.
 - AC-18: Given the active sprint has no tasks, when the user opens My Sprint, then an empty state is shown that offers creating a new task and, if open tasks exist, pulling an existing one.
 - AC-19: Given the user is in My Sprint, when they create a task with only a title and save, then the task is saved with effort 1, deadline none and the last used bucket, and appears in My Sprint.
-- AC-20: Given the user is in My Sprint creating a task, when they save with an empty title, then the task is not created and the user is told a title is required.
+- AC-20: Given the user is in My Sprint creating a task, when they save with an empty title or a title of only spaces, then the task is not created and the user is told a title is required.
 - AC-21: Given a task was created from My Sprint, when the user opens its bucket in My Buckets, then the task is there and its bucket is the one chosen at creation.
 - AC-22: Given the user is creating a task in My Sprint, when they change the bucket before saving, then the task is saved in the chosen bucket and is in the sprint.
 - AC-23: Given a task in the sprint, when the user edits its title, effort, deadline type, deadline date or bucket and saves, then the change is shown in My Sprint and the task remains in the sprint.
 - AC-24: Given a task in the active sprint, when the user marks it done from My Sprint, then it moves to the "Done" section of My Sprint and no longer shows in its bucket.
-- AC-25: Given a task in the sprint or in the "Next sprint" section, when the user chooses "Send back to bucket", then it is no longer in My Sprint and remains in its bucket with its attributes unchanged.
+- AC-25: Given a not-done task in the sprint or in the "Next sprint" section, when the user chooses "Send back to bucket", then it is no longer in My Sprint and remains in its bucket with its attributes unchanged, and no undo toast is shown.
 - AC-26: Given the user has no network connection, when they complete onboarding, change the sprint length, pull a task, send a task back, or create a task from My Sprint, then each action works exactly as when online.
 - AC-27: Given V1 never asks for any device permission, when the user uses any part of this feature, then everything works.
 - AC-28: Given onboarding is complete and tasks are in the sprint, when the app is closed and reopened within the sprint, then the same sprint, its end date, its tasks and the chosen sprint length are still present.
@@ -173,12 +175,17 @@ Other behavior:
 - AC-54: Given the app is in the background across one or more midnights, when the user returns to it, then the sprint position, rollover, carrying and expiry are evaluated as if the app had just opened.
 - AC-55: Given the app stays open in the foreground, when local midnight passes, then the open screens show the new day's state (sprint position, rollover, carried tasks, expired tasks) without the user leaving the app.
 - AC-56: Given the last used bucket has been deleted and other buckets remain, when the user creates a task in My Sprint, then the default bucket is the first remaining bucket in creation order.
-- AC-57: Given a task was in the "Next sprint" section of a sprint that has passed unseen, when the user opens the app in a later sprint, then the task is in the current sprint and is not marked "carried".
+- AC-57: Given a task was in the "Next sprint" section of a sprint that has passed unseen, when the user opens the app in a later sprint, then the task is in the current sprint and is not marked "carried" (unless it was already carried, in which case it keeps its carried count).
 - AC-58: Given the check day has begun and no "Wrap up this sprint" or "Plan next sprint" card exists for the sprint, when something to show arrives (for example a task added to the sprint or a deadline edited into the next sprint), then the card appears at the top of My Sprint.
 - AC-59: Given the card exists and everything has been decided and every suggestion handled, when the user views My Sprint, then the card remains in its compact state until the sprint ends, and opening it shows "Nothing left to decide."
 - AC-60: Given it is day 1 or 2 of a sprint other than the first, when the user looks in My Sprint, then "Plan this sprint" can be opened on request and no card is shown for it; given it is the first sprint or day 3 or later, then "Plan this sprint" is not available.
 - AC-61: Given VoiceOver or Switch Control is running and an undo toast (or the "Marked done" or "Added to next sprint" toast) is shown, when the user only moves VoiceOver focus or changes screens (for example switches between My Sprint and My Buckets), then the toast stays and undo is still available; when the user then makes a change to data, then the toast ends.
 - AC-62: Given the app stays open past local midnight while the edit sheet of a task in the sprint is open with typed text, when the task's deadline day ends and it expires, then it leaves the sprint, the sheet switches in place to the Expired task details, and the typed text is kept, not lost.
+- AC-63: Given the "Next sprint" section has several tasks, when the user views it, then they are ordered by deadline (soonest first, none last), then creation date.
+- AC-64: Given the user sends a task back to its bucket, when the action completes, then no undo toast is shown.
+- AC-65: Given a task in the "Done" section, when the user looks for actions on it, then "Send back to bucket" is not offered.
+- AC-66: Given the app's data cannot be opened at launch, when the app starts, then an alert "Can't open your tasks" is shown with a "Try Again" button and no mention of lost data; when the user chooses "Try Again", then the app tries to open the data again.
+- AC-67: Given the device clock is set back to before the active sprint's first day, when the app is opened, then the sprint is not moved back and the header shows "Day 1".
 
 ## 5. Out of scope
 
@@ -200,6 +207,6 @@ Other behavior:
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers sprint length, onboarding without a planning offer, the header naming the last day, the pull-in choices, the sprint badge, the optional "Add to this sprint?", the carried count reset, task deletion without confirmation, done tasks outside a sprint, the corrected check day, no Done on Next sprint tasks, the undo duration with assistive technology (until the next action that changes data; moving focus or changing screens does not end it), an edit sheet switching in place to the Expired task details when its task expires while open, returning to the foreground and midnight counting as the app opening, the card lifecycle after the check day began, the default bucket after deletion, and Next sprint tasks of passed sprints.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers sprint length, onboarding without a planning offer, the header naming the last day, the pull-in choices, the sprint badge, the optional "Add to this sprint?", the carried count reset, task deletion without confirmation, done tasks outside a sprint, the corrected check day, no Done on Next sprint tasks, the undo duration with assistive technology (until the next action that changes data; moving focus or changing screens does not end it), an edit sheet switching in place to the Expired task details when its task expires while open, returning to the foreground and midnight counting as the app opening, the card lifecycle after the check day began, the default bucket after deletion, Next sprint tasks of passed sprints, Next sprint ordering by deadline then creation date, no undo toast after "Send back to bucket", no "Send back to bucket" on Done tasks, the sprint never moving back when the clock is set back (header shows Day 1), and the "Can't open your tasks" alert at launch.
 
 Still open: None open.

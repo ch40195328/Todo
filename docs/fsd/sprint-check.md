@@ -46,7 +46,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 ### 3.2 What the check shows
 - A list of the unfinished tasks in the active sprint. Each entry shows the task's title, effort in hours, deadline type, deadline date (if any), and bucket name, as in My Sprint. Firm tasks carry a "Firm" label.
 - Done tasks are not listed as needing a decision. The check shows no summary of totals beyond the effort line already in My Sprint, and no warning about effort.
-- Order: by deadline (soonest first, none last), and on the same date Firm before Soft.
+- Order: by deadline (soonest first, none last). Tasks with the same date and type are ordered Firm first, then oldest created first. Tasks with the same date: Firm before Soft; within the same type, oldest created first.
 - The check does not show or change any task outside the sprint. A task whose deadline passed while it was in the sprint has already moved to the Expired bucket and is not listed.
 
 ### 3.3 The three choices
@@ -58,6 +58,7 @@ For each unfinished task the user can choose exactly one of the following. The t
 **Carry into next sprint**
 - The task is placed in the next sprint, in the "Next sprint" section of My Sprint, marked "carried". It keeps its bucket, effort, deadline type and deadline date. It shows a "Next sprint" badge in My Buckets.
 - A carried task shows "carried" and how many times it has been carried. There is no limit and no message about repeated carries.
+- A carried task keeps its carried count when it moves into the current sprint from a Next sprint section that has passed (including when the sprint passed unseen). The count is changed only by a new carry (it grows by one), by "Send back to bucket" (it resets to zero), or by expiry (it resets to zero, see 3.5).
 - A task in the "Next sprint" section cannot be marked done until that sprint starts (Buckets and Tasks FSD).
 - Carried tasks are already included in the next sprint when planning is shown. They are not suggested again.
 - The user can change their mind by choosing "Send back to bucket" on the task in the "Next sprint" section.
@@ -79,12 +80,12 @@ General:
 - The user can dismiss the check at any time, with no consequence for tasks already decided and none for tasks still undecided while the sprint is active. No error or warning is shown.
 - Decisions already made stay applied when the check is dismissed.
 - When the sprint ends, unfinished tasks with no decision are carried into the next sprint, marked "carried". Nothing is lost or deleted, nothing is silently dropped, and the user can send any of them back. The app does not mark any of them done.
-- If the user does not open the app until after one or more sprints ended, the check is not offered for sprints that passed. The current sprint is the one containing today, and undecided unfinished tasks are carried into it once and marked "carried". Tasks that were in the "Next sprint" section of a passed sprint move into the current sprint without a "carried" mark (Sprints FSD).
+- If the user does not open the app until after one or more sprints ended, the check is not offered for sprints that passed. The current sprint is the one containing today, and undecided unfinished tasks are carried into it once and marked "carried". Tasks that were in the "Next sprint" section of a passed sprint move into the current sprint without a new carry, and keep their carried count (Sprints FSD).
 
 ### 3.5 Interaction with deadlines
 - The check does not change a task's deadline. Carrying or sending back never edits the deadline date or type.
 - A task in the sprint whose deadline falls after the sprint ends can be carried, sent back or marked done like any other.
-- A task whose deadline passes undone before the check or before the sprint ends moves to the Expired bucket and leaves the sprint. It is not listed in the check and is not carried.
+- A task whose deadline passes undone before the check or before the sprint ends moves to the Expired bucket and leaves the sprint. It is not listed in the check and is not carried. Its carried count is reset to zero when it expires.
 - Firm tasks are labelled and listed first on the same date. Tasks due just after the sprint ends are not highlighted.
 
 ### 3.6 Edits during the check
@@ -140,10 +141,10 @@ General:
 - AC-29: Given a task that has been carried before, when it is carried again, then it shows "carried" with a count that includes this carry, and no message or limit applies.
 - AC-30: Given a task was carried into the next sprint, when the user chooses "Send back to bucket" on it, then it leaves the next sprint and remains in its bucket unchanged.
 - AC-31: Given a task in the sprint whose deadline passed before the check day, when the check is shown, then it is not listed, because it is in the Expired bucket.
-- AC-32: Given unfinished tasks in the check, when the user views the list, then they are ordered by deadline (soonest first, none last), and on the same date Firm tasks come before Soft tasks.
+- AC-32: Given unfinished tasks in the check, when the user views the list, then they are ordered by deadline (soonest first, none last); tasks with the same date and type are ordered Firm first, then oldest created first (Firm before Soft on the same date; within the same type, oldest created first).
 - AC-33: Given the check was opened and a new unfinished task is then added to the active sprint, when the check is viewed again, then the new task is listed and, because the card already exists, no new prompt is shown.
 - AC-34: Given a done task from the check, when the user taps its checkmark in the "Done" section while the sprint is active, then it is un-done and is an unfinished task of the sprint again; when the user taps the row elsewhere, then its details open and it stays done.
-- AC-35: Given the app was not opened until after the sprint ended, when the user opens it, then the check is not offered for the ended sprint, and its undecided unfinished tasks are carried once into the current sprint, marked "carried"; tasks that were in the "Next sprint" section of a passed sprint are in the current sprint without a "carried" mark.
+- AC-35: Given the app was not opened until after the sprint ended, when the user opens it, then the check is not offered for the ended sprint, and its undecided unfinished tasks are carried once into the current sprint, marked "carried"; tasks that were in the "Next sprint" section of a passed sprint are in the current sprint with no new carry.
 - AC-36: Given the user makes a choice in the check, when it is applied, then no undo toast is shown and no other task is changed.
 - AC-37: Given the check is shown, when the user looks for a way to edit a task's effort, deadline or title, then the check offers none; editing is done elsewhere.
 - AC-38: Given a 7-day sprint, a 14-day sprint, a 21-day sprint and a 28-day sprint, when the check day is determined for each, then it is day 6, day 13, day 19 and day 26 respectively, and for every sprint length it is before the last day.
@@ -157,10 +158,12 @@ General:
 - AC-46: Given the app is in the background across the check day, or stays open past local midnight on the check day, when the user returns to it or the day changes, then the card appears (if something to show exists) without the user having to restart the app.
 - AC-47: Given a task was carried and is in the "Next sprint" section, when the user looks for a way to mark it done, then none is offered until that sprint starts.
 - AC-48: Given VoiceOver or Switch Control is running and the undo toast of a task deleted in the check is shown, when the user only moves VoiceOver focus or changes screens (for example leaving the check), then the toast stays and undo is still available; when the user then makes a change to data, then the toast ends.
+- AC-49: Given a task carried once (count 1) is in the "Next sprint" section and that sprint passes unseen, when the user opens the app in a later sprint, then the task is in the current sprint, no new carry is added, and its carried count is still 1.
+- AC-50: Given a carried task with a count of 2 in a sprint, when its deadline passes and it moves to the Expired bucket, then its carried count is reset to zero; when it later returns to a sprint, then it shows no "carried" mark.
 
 ## 5. Out of scope
 
-- Sprint planning (suggesting tasks whose deadlines fall within the next sprint, accepting and ignoring): separate FSD (V1 feature 3), although it follows the check in the same flow.
+- Sprint planning (suggesting tasks whose deadlines fall within the next sprint, accepting and skipping): separate FSD (V1 feature 3), although it follows the check in the same flow.
 - The Expired bucket, what happens to tasks whose deadline passes, and extending or deleting them: separate FSD (V1 feature 5).
 - Onboarding, sprint length, back-to-back sprints, the My Sprint view and the normal ways of pulling tasks in or taking them out: Sprints FSD.
 - Creating, renaming, deleting buckets and creating or editing tasks: Buckets and Tasks FSD.
@@ -175,6 +178,6 @@ General:
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the corrected check day min(ceil(0.9 x length in days), length - 1), the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, the card lifecycle after the check day began, the carried count reset, the sprint badge, task deletion without confirmation, the undo timing with assistive technology (until the next action that changes data; moving focus or changing screens does not end it), the checkmark that un-does a done task, Next sprint tasks of passed sprints, and the three equal outcomes.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the corrected check day min(ceil(0.9 x length in days), length - 1), the "Wrap up this sprint" / "Plan next sprint" card that stays reachable after dismissal, the card lifecycle after the check day began, the carried count reset (on "Send back to bucket" and on expiry) and kept after a passed Next sprint section, the same-date ordering (Firm first, then oldest created first), the sprint badge, task deletion without confirmation, the undo timing with assistive technology (until the next action that changes data; moving focus or changing screens does not end it), the checkmark that un-does a done task, Next sprint tasks of passed sprints, and the three equal outcomes.
 
 Still open: None open.

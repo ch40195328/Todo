@@ -50,19 +50,20 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 
 ### 3.3 Tasks in a sprint that expire
 - A task in the active sprint (or in the "Next sprint" section) whose deadline passes moves out of the sprint into Expired. It is no longer in My Sprint and is not listed in the Sprint check or suggested in planning.
-- It is not carried at the end of a sprint, because it is no longer in the sprint.
+- It is not carried at the end of a sprint, because it is no longer in the sprint. If it had been carried, its carried count is reset to zero when it expires (Sprint check FSD).
 
 ### 3.4 Visual marking
 - Each expired task is marked with a neutral plain-text label such as "Due 3 days ago". There is no colour change, no red and no banner, so the marking never relies on colour.
 - The label counts whole days since the deadline date.
+- If the device clock has been set back so that the day count would be zero or negative (the task would not yet be overdue by the clock), the label shows the deadline date instead, for example "Due Mon 7 Jan". The task stays in Expired (3.2).
 - Firm tasks also carry their "Firm" label.
 
 ### 3.5 What the user sees for each task
 - Title, effort in hours, deadline type, the deadline date that passed, the overdue label, and the original bucket's name.
-- Order: most overdue first. No grouping, no limit on how many tasks are shown, even if many expire at once. No manual reordering.
+- Order: most overdue first. Tasks with the same deadline date are ordered Firm first, then oldest created first. No grouping, no limit on how many tasks are shown, even if many expire at once. No manual reordering.
 
 ### 3.6 Editing and extending the deadline
-- While a task is in the Expired bucket, the user can edit its title and effort (same rules as elsewhere: title at most 120 characters and not empty; effort 1 to 10). The task stays in Expired after such an edit. Its deadline changes only by extending, and its bucket cannot be changed here. This also holds for a task that expired while its edit sheet was open (see 3.2): the deadline of an expired task can be changed only by extending.
+- While a task is in the Expired bucket, the user can edit its title and effort (same rules as elsewhere: title at most 120 characters and not empty, trimmed of leading and trailing spaces, a title of only spaces counts as empty; effort 1 to 10). The task stays in Expired after such an edit. Its deadline changes only by extending, and its bucket cannot be changed here. This also holds for a task that expired while its edit sheet was open (see 3.2): the deadline of an expired task can be changed only by extending.
 - From the Expired bucket the user can extend a task's deadline. Options: "+1 day", "+1 week", or a date picker. "+1 day" and "+1 week" count from today, not from the old deadline, so the new date is always in the future or today. The app never suggests a date on its own.
 - With the date picker, the new date must be today or later. There is no maximum. A date before today cannot be chosen; if it is attempted, the task is unchanged and the user is told why.
 - While extending, the user can also change the deadline type (Firm, Soft, or none/Someday). Changing it to none removes the date, so the task stops being overdue. There is no separate "Dismiss" or "Move to Someday" action.
@@ -81,6 +82,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 
 ### 3.8 Deleting buckets
 - Deleting a user-created bucket also deletes its expired tasks (Buckets and Tasks FSD). The count in the confirmation includes them. Undoing the deletion restores them to the Expired bucket. The Expired bucket itself cannot be deleted.
+- Deleting a bucket ends any undo toast still pending for one of its tasks (for example an expired task just deleted or marked done): that undo is no longer offered, and only the bucket deletion's own undo applies.
 
 ### 3.9 Empty states
 - With no expired tasks, the Expired bucket is not shown in My Buckets, so there is no empty state to show.
@@ -94,7 +96,8 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - Expired status and the user's actions on it are still present after the app is closed and reopened.
 
 ### 3.11 Errors
-- If a move, extension, edit, completion or deletion cannot be saved, the user is told, the task stays as it was, and the user can retry. A date the user entered is not lost.
+- If an extension, edit, completion or deletion cannot be saved, the user is told, the task stays as it was, and the user can retry. A date the user entered is not lost.
+- If the automatic move of tasks into Expired cannot be saved, the app shows an alert with a retry option. The alert is worded about saving (for example that changes could not be saved), not about expiry, and nothing is lost.
 
 ## 4. Acceptance criteria
 
@@ -126,7 +129,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-26: Given an expired task, when the user extends it and also changes the deadline type to none (Someday), then the task leaves Expired with no deadline date and returns to its original bucket.
 - AC-27: Given an expired task, when the user extends it and changes the type between Firm and Soft, then the new type is saved with the new date.
 - AC-28: Given an expired task, when the user marks it done, then it leaves the Expired bucket and the view, no "Done" entry is shown for it, and an undo toast is shown; when the toast has gone, then it cannot be un-done.
-- AC-29: Given several expired tasks, when the user views the bucket, then they are listed most overdue first, with no limit on the number shown.
+- AC-29: Given several expired tasks, when the user views the bucket, then they are listed most overdue first, with no limit on the number shown; tasks with the same deadline date are listed Firm first, then oldest created first.
 - AC-30: Given an expired task, when the user looks for a way to pull it into a sprint, then none is offered until its deadline is extended.
 - AC-31: Given an expired task shows its original bucket's name, when the user views its original bucket in My Buckets, then the task is not listed there as well.
 - AC-32: Given a user-created bucket holds expired tasks, when the user deletes that bucket and confirms, then its expired tasks are deleted with it and are counted in the confirmation.
@@ -136,7 +139,7 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-36: Given a task whose deadline is today, when today has not ended, then it is not expired; when the next day begins, then it is expired and labelled with how long ago it was due.
 - AC-37: Given today is Wed 9 Jan and an expired task was due Mon 7 Jan, when the user chooses "+1 day", then the new deadline is Thu 10 Jan; when the user chooses "+1 week", then it is Wed 16 Jan (counted from today, not from the old deadline).
 - AC-38: Given the Expired bucket is shown in My Buckets together with user-created buckets, when the user views the list, then the Expired bucket is the first entry and the user-created buckets follow in creation order.
-- AC-39: Given an expired task, when the user edits its title or effort and saves, then the new values are shown, the task stays in Expired with its deadline unchanged, and an empty title or an effort outside 1 to 10 is not accepted.
+- AC-39: Given an expired task, when the user edits its title or effort and saves, then the new values are shown, the task stays in Expired with its deadline unchanged, and an empty title (or one of only spaces) or an effort outside 1 to 10 is not accepted.
 - AC-40: Given an expired task, when the user looks for a way to change its bucket or its deadline other than by extending, then none is offered in the Expired bucket.
 - AC-41: Given the user just marked an expired task done, when they use the undo toast, then the task is back in the Expired bucket, unchanged and not done.
 - AC-42: Given a user-created bucket holding expired tasks was deleted, when the user undoes the deletion within the undo window (6 seconds, or until the next action that changes data while VoiceOver or Switch Control is running), then the bucket is restored and its expired tasks are back in the Expired bucket.
@@ -147,6 +150,9 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 - AC-47: Given VoiceOver or Switch Control is running and an undo toast for an expired task is shown, when the user only moves VoiceOver focus or changes screens, then the toast stays and undo is still available; when the user then makes a change to data, then the toast ends.
 - AC-48: Given a task's edit sheet is open with text the user has typed, when the task expires (for example at local midnight), then the sheet switches in place to the Expired task details and the typed text is kept, not lost.
 - AC-49: Given the edit sheet of a task switched in place to the Expired task details because the task expired, when the user looks for a way to change its deadline, then the deadline can be changed only by extending (+1 day, +1 week or a date from today onward).
+- AC-50: Given an expired task was just deleted or marked done and its undo toast is still showing, when the user deletes the task's original bucket, then that task's undo toast ends and is not offered; the bucket deletion's own undo toast applies instead.
+- AC-51: Given the device clock was set back so that an expired task's day count would be zero or negative, when the user views the task in the Expired bucket, then its label shows the date, for example "Due Mon 7 Jan", and the task stays in Expired.
+- AC-52: Given the automatic move of tasks into Expired cannot be saved, when the user is told, then an alert with a retry option is shown, worded about saving rather than expiry, and the tasks are not lost.
 
 ## 5. Out of scope
 
@@ -166,6 +172,6 @@ Terminology: "task" is the official term. "Bucket", "effort", "deadline type" (F
 
 ## 6. Open questions for the product owner
 
-Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the Expired bucket sitting first in My Buckets, editable title and effort, extending from today, deleting an expired task without confirmation (undo toast: 6 seconds, or until the next action that changes data with VoiceOver or Switch Control; moving focus or changing screens does not end it), an edit sheet switching in place to the Expired task details when its task expires while open (typed text kept), done tasks outside a sprint, returning to the foreground counting as the app opening, and dates being re-evaluated at local midnight while the app is open.
+Decided: see `docs/DECISIONS.md` (entries of 2026-12-28). This covers the Expired bucket sitting first in My Buckets, editable title and effort, extending from today, deleting an expired task without confirmation (undo toast: 6 seconds, or until the next action that changes data with VoiceOver or Switch Control; moving focus or changing screens does not end it), an edit sheet switching in place to the Expired task details when its task expires while open (typed text kept), done tasks outside a sprint, returning to the foreground counting as the app opening, dates being re-evaluated at local midnight while the app is open, the same-date ordering (Firm first, then oldest created first), undo toasts ending when their bucket is deleted, the date label when the clock is set back, and the retry alert about saving when a move into Expired fails.
 
 Still open: None open.
