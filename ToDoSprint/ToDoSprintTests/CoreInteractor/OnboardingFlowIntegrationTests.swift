@@ -37,7 +37,8 @@ final class OnboardingFlowIntegrationTests: XCTestCase {
         // Given onboarding finished on Sun 30 Dec with 3 weeks;
         // When the app is reopened later that day (a new interactor and manager over the same store);
         // Then the route is .main and My Sprint shows the same sprint: Day 1 of 21, last day Sat 19 Jan.
-        // (Same day on purpose: a later day needs the day evaluation, which is not in iteration 0.)
+        // (This shares one in-memory container; the real relaunch on a reopened on-disk store, including a
+        // later day inside the sprint, is in OnDiskRelaunchTests.)
         let persistence = SwiftDataPersistenceService(inMemory: true)
         let firstLaunch = CoreInteractor(sprintManager: SwiftDataSprintManager(persistence: persistence),
                                          dayManager: FakeDayManager(today: Fixtures.sprintOneStart))
