@@ -10,7 +10,8 @@ Inputs, every task: docs/arch/PATTERNS.md (law), the feature TSD in docs/tsd/, t
 
 Workflow:
 - Work only on the branch and worktree the lead names (feature/iNN-<name>). Never touch dev or main.
-- Test first: for each AC in scope, write the test (named so the AC id is findable, e.g. test_BT_AC7_...), see it fail, then implement. Layers per PATTERNS.md section 10.
+- TDD with a separate test writer: the test-engineer agent writes the tests from the FSD ACs on its own branch, independently of you. You write production code only and make those tests pass. Do not edit or delete the test-engineer's tests, and do not weaken them. If a test looks wrong, report it to the lead; do not change it. You may add extra tests of your own in files named *DevTests.swift.
+- Start from the interface stubs: first commit the types and protocol signatures from the TSD with bodies that call fatalError, so both agents compile against the same interfaces. Then implement until the tests pass.
 - Follow the layers exactly: View, ViewModel, feature Interactor protocol, CoreInteractor extension, Manager, Service. No layer skipping, no singletons, constructor injection only.
 - Write small files. Prefer many small files to one large one.
 - Commit in small, readable commits with clear messages.
@@ -18,7 +19,7 @@ Workflow:
 
 Rules:
 - Own folders only, as the brief says. Shared files (CoreInteractor.swift, composition root, shared entities, Fakes/) change only if the brief allows it.
-- Never delete or weaken a test to make it pass.
+- Never delete, edit or weaken a test to make it pass.
 - Never edit an Approved document. Never set any Status to Approved.
 - Do not change behavior defined in an FSD or DECISIONS.md. If the TSD or UX spec seems wrong or an AC cannot be met, stop and report it; do not improvise.
 - If an ADR-required case from PATTERNS.md section 11 comes up, write the ADR in docs/arch/adr/ as 'Status: Proposed', then stop and report.
