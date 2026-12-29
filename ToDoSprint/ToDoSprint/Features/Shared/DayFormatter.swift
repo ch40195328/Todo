@@ -1,32 +1,33 @@
 import Foundation
 
-/// Pure date formatting for display. TSD SP 8.
-/// Fixed English names computed from `CalendarDay` itself, so no locale or time zone can change the output.
+/// Pure date formatting for display. TSD SP 8; APP-FLOW: dates use the device locale's format.
+/// Formats the civil day as Gregorian noon UTC, so no device time zone can shift the day.
 enum DayFormatter {
-    /// "Sat 12 Jan".
-    /// Follows `locale` (the device locale by default); tests pin en_GB.
+    /// en_GB: "Sat 12 Jan". Follows `locale` (the device locale by default); tests pin en_GB.
     static func short(_ day: CalendarDay, locale: Locale = .autoupdatingCurrent) -> String {
-        "\(shortWeekdays[day.weekdayIndex]) \(day.day) \(shortMonths[monthIndex(day)])"
+        format(day, template: "EEE d MMM", locale: locale)
     }
 
-    /// VoiceOver long form: "Saturday 12 January".
+    /// VoiceOver long form, en_GB: "Saturday 12 January".
     static func long(_ day: CalendarDay, locale: Locale = .autoupdatingCurrent) -> String {
-        "\(longWeekdays[day.weekdayIndex]) \(day.day) \(longMonths[monthIndex(day)])"
+        format(day, template: "EEEE d MMMM", locale: locale)
     }
 
-    private static func monthIndex(_ day: CalendarDay) -> Int {
-        min(max(day.month - 1, 0), 11)
+    private static func format(_ day: CalendarDay, template: String, locale: Locale) -> String {
+        let calendar = gregorianUTC
+        let components = DateComponents(year: day.year, month: day.month, day: day.day, hour: 12)
+        guard let date = calendar.date(from: components) else { return "" }
+        let formatter = DateFormatter()
+        formatter.calendar = calendar
+        formatter.timeZone = calendar.timeZone
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate(template)
+        return formatter.string(from: date)
     }
 
-    private static let shortWeekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
-    private static let longWeekdays = [
-        "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday",
-    ]
-    private static let shortMonths = [
-        "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec",
-    ]
-    private static let longMonths = [
-        "January", "February", "March", "April", "May", "June",
-        "July", "August", "September", "October", "November", "December",
-    ]
+    private static var gregorianUTC: Calendar {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(secondsFromGMT: 0) ?? calendar.timeZone
+        return calendar
+    }
 }

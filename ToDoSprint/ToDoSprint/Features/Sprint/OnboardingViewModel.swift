@@ -76,6 +76,6 @@ final class OnboardingViewModel {
     }
 
     private func rebuildRows() {
-        rows = LengthRowDisplayMapper.rows(options: options, selected: selected)
+        rows = LengthRowDisplayMapper.rows(options: options, selected: selected, locale: locale)
     }
 }

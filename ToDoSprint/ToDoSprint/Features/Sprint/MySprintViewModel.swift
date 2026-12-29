@@ -44,7 +44,7 @@ final class MySprintViewModel {
     /// Follows `mySprintUpdates()` and maps each snapshot to `MySprintDisplay`.
     func load() async {
         for await snapshot in interactor.mySprintUpdates() {
-            let display = MySprintDisplayMapper.display(for: snapshot)
+            let display = MySprintDisplayMapper.display(for: snapshot, locale: locale)
             if state != .loaded(display) {
                 state = .loaded(display)
             }
