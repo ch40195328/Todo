@@ -95,3 +95,6 @@ Why: product owner asked for the recommended answers to be applied. (1) The Firm
 
 ## 2026-12-28 — Card when the clock is set back before the check day
 Why: product owner accepted the recommended answer. The wrap-up card stays visible until the sprint ends, in its current state, even if the clock is set back before the check day; an open check sheet closes on its own and nothing is written. A card that vanishes and reappears is more surprising than one that stays.
+
+## 2026-12-29 — Build phase opened
+Why: product owner asked to start building. App code lives in ToDoSprint/ in this repo (one repo for docs and code; the Xcode project's own git history was dropped, it held only the template). Project set to iOS 26.0, Swift 6, strict concurrency complete, nonisolated default actor isolation, warnings as errors, as PATTERNS.md requires. First feature: buckets-and-tasks.

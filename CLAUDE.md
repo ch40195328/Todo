@@ -4,10 +4,11 @@ SmartToDo (the concept calls the product TodoSoon) is an iOS app (Swift, SwiftUI
 
 **One-liner:** keep every task in a bucket, pull what matters into a sprint, and the app makes sure nothing ends without you noticing.
 
-## Current phase: ARCHITECTURE & TECHNICAL DESIGN
-- Vision, V1 scope and the five feature specs (FSDs) are Approved. Discovery is complete and no questions are open.
-- Work in this phase is design documents in `docs/arch/`, derived from the approved FSDs. Architecture docs start as `Status: Draft`.
-- **Do not write any app code yet.** Wait for the product owner to open the build phase.
+## Current phase: BUILD (V1)
+- Approved: vision, V1 scope, DESIGN.md, APP-FLOW.md and the five FSDs. The per-feature UX specs (`docs/design/ux/`) and TSDs (`docs/tsd/`) are Drafts but are the design for the build; `docs/arch/PATTERNS.md` is law.
+- App code lives in `ToDoSprint/` (Xcode project: iOS 26.0, Swift 6, strict concurrency complete, default actor isolation nonisolated, warnings as errors). Do not hand-edit the project file except for settings; ask the product owner to add targets in Xcode.
+- Build one feature at a time, in this order: buckets-and-tasks, sprints, sprint-planning, sprint-check, expired-bucket. Each feature follows its TSD and UX spec, and every AC in its FSD needs a test. Never delete or weaken a test to make it pass.
+- An ADR (`docs/arch/adr/`, Status: Proposed) is required for the cases listed in PATTERNS.md section 11; write it and stop.
 - Do not change scope or behavior in approved documents. Raise a change as a question and let the product owner decide.
 
 ## Documents
@@ -15,7 +16,8 @@ SmartToDo (the concept calls the product TodoSoon) is an iOS app (Swift, SwiftUI
 - `docs/vision/VISION.md`: vision, audience, principles.
 - `docs/roadmap/V1.md`: V1 scope and building blocks.
 - `docs/fsd/`: one functional spec per V1 feature, with numbered acceptance criteria (AC-n, Given/When/Then): `buckets-and-tasks.md`, `sprints.md`, `sprint-planning.md`, `sprint-check.md`, `expired-bucket.md`.
-- `docs/arch/`: architecture and technical design documents (how the app is built).
+- `docs/arch/`: architecture (`PATTERNS.md`) and ADRs.
+- `docs/tsd/`: one technical spec per feature. `docs/design/DESIGN.md` and `docs/design/ux/`: UX principles, the app flow (`APP-FLOW.md`) and one UX spec per feature. `docs/qa/`: test plans (not yet written).
 - `docs/OPEN_QUESTIONS.md`: questions not yet decided (currently none).
 - `docs/PROPOSED_ANSWERS.md`: history only; superseded by `DECISIONS.md`.
 - A document is final only when the product owner marks it `Status: Approved`. **Never set that status yourself.** New documents start as `Status: Draft`.
