@@ -22,6 +22,9 @@ final class BucketListViewModel {
     /// The sheet shown over S-07; set to nil when it closes.
     var presented: BucketListSheet? = nil
 
+    /// The call O-5 "Try Again" repeats.
+    @ObservationIgnored private var retry: (@MainActor () async -> Void)?
+
     private let interactor: any BucketListInteractor
 
     init(interactor: any BucketListInteractor) {
@@ -30,56 +33,93 @@ final class BucketListViewModel {
 
     /// Follows `bucketListUpdates()` and maps each snapshot.
     func load() async {
-        fatalError("Iteration 1 stub")
+        for await snapshot in interactor.bucketListUpdates() {
+            let next: State = BucketListDisplayMapper.display(for: snapshot).map(State.loaded)
+                ?? .noBuckets(BucketListDisplayMapper.noBuckets)
+            if state != next {
+                state = next
+            }
+        }
     }
 
-    /// Reads the deletion summary and sets `deletionPrompt`.
+    /// Reads the deletion summary and sets `deletionPrompt`. A bucket already gone shows nothing.
     func requestDelete(_ bucketID: BucketID) async {
-        fatalError("Iteration 1 stub")
+        do {
+            let summary = try await interactor.deletionSummary(for: bucketID)
+            deletionPrompt = BucketListDisplayMapper.deletionPrompt(bucketID: bucketID, summary: summary)
+        } catch TaskActionError.bucketNotFound {
+            deletionPrompt = nil
+        } catch {
+            showAlert { [weak self] in await self?.requestDelete(bucketID) }
+        }
     }
 
     /// Deletes the prompted bucket; on failure shows O-5 with a retry.
     func confirmDelete() async {
-        fatalError("Iteration 1 stub")
+        guard let prompt = deletionPrompt else { return }
+        deletionPrompt = nil
+        await delete(prompt.bucketID)
     }
 
     /// Clears the prompt without calling anything (AC-5).
     func cancelDelete() {
-        fatalError("Iteration 1 stub")
+        deletionPrompt = nil
     }
 
     /// O-5 "Try Again": repeats the failed call.
     func retryAfterAlert() async {
-        fatalError("Iteration 1 stub")
+        let action = retry
+        alert = nil
+        retry = nil
+        await action?()
     }
 
     /// O-5 "OK".
     func dismissAlert() {
-        fatalError("Iteration 1 stub")
+        alert = nil
+        retry = nil
     }
 
     /// Called through the S-09 closure after a create; the user stays on S-07.
     func bucketCreated(_ bucketID: BucketID) {
-        fatalError("Iteration 1 stub")
+        presented = nil
+        highlightedBucketID = bucketID
     }
 
     /// Clears `highlightedBucketID` after the highlight.
     func highlightEnded() {
-        fatalError("Iteration 1 stub")
+        highlightedBucketID = nil
     }
 
     /// "New bucket" (toolbar and the No buckets state).
     func newBucket() {
-        fatalError("Iteration 1 stub")
+        presented = .bucketName(.create)
     }
 
     /// "Rename" swipe or context menu.
     func rename(_ bucketID: BucketID) {
-        fatalError("Iteration 1 stub")
+        guard case .loaded(let display) = state,
+              let row = display.rows.first(where: { $0.id == bucketID }) else { return }
+        presented = .bucketName(.rename(bucketID, currentName: row.name))
     }
 
     /// "+" and the first-task invitation: the task editor, new mode, origin `.myBuckets`.
     func newTask() {
-        fatalError("Iteration 1 stub")
+        presented = .taskEditor(TaskEditorLaunch(mode: .new(.myBuckets)))
+    }
+
+    private func delete(_ bucketID: BucketID) async {
+        do {
+            try await interactor.deleteBucket(bucketID)
+        } catch TaskActionError.bucketNotFound {
+            return
+        } catch {
+            showAlert { [weak self] in await self?.delete(bucketID) }
+        }
+    }
+
+    private func showAlert(retrying action: @escaping @MainActor () async -> Void) {
+        retry = action
+        alert = SaveErrorAlert(title: "Couldn't save", message: "Nothing was changed. Try again.")
     }
 }

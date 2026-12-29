@@ -20,7 +20,105 @@ struct BucketListView: View {
         self.taskEditor = taskEditor
     }
 
-    var body: Never {
-        fatalError("Iteration 1 stub")
+    var body: some View {
+        NavigationStack {
+            content
+                .navigationTitle("My Buckets")
+                .navigationBarTitleDisplayMode(.large)
+                .toolbar { toolbar }
+                .navigationDestination(for: BucketID.self) { bucketID in
+                    bucketDetail(bucketID)
+                }
+        }
+        .sheet(item: $viewModel.presented) { sheet in
+            sheetContent(sheet)
+        }
+        .confirmationDialog(
+            viewModel.deletionPrompt?.title ?? "",
+            isPresented: deletionIsPresented,
+            titleVisibility: .visible,
+            presenting: viewModel.deletionPrompt
+        ) { prompt in
+            Button(prompt.confirmTitle, role: .destructive) {
+                _Concurrency.Task { await viewModel.confirmDelete() }
+            }
+            Button("Cancel", role: .cancel) { viewModel.cancelDelete() }
+        } message: { prompt in
+            Text(prompt.message)
+        }
+        .alert(
+            viewModel.alert?.title ?? "",
+            isPresented: alertIsPresented,
+            presenting: viewModel.alert
+        ) { _ in
+            Button("Try Again") { _Concurrency.Task { await viewModel.retryAfterAlert() } }
+            Button("OK", role: .cancel) { viewModel.dismissAlert() }
+        } message: { alert in
+            Text(alert.message)
+        }
+        .task { await viewModel.load() }
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        switch viewModel.state {
+        case .loading:
+            List {}
+                .listStyle(.insetGrouped)
+        case .noBuckets(let empty):
+            ContentUnavailableView {
+                Label(empty.title, systemImage: "folder")
+            } description: {
+                Text(empty.message)
+            } actions: {
+                Button("New bucket") { viewModel.newBucket() }
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("bucketList.empty.newBucket")
+            }
+        case .loaded(let display):
+            BucketListContentView(display: display, viewModel: viewModel)
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var toolbar: some ToolbarContent {
+        ToolbarItemGroup(placement: .topBarTrailing) {
+            Button { viewModel.newBucket() } label: {
+                Label("New bucket", systemImage: "folder.badge.plus")
+            }
+            .accessibilityIdentifier("bucketList.newBucket")
+            Button { viewModel.newTask() } label: {
+                Label("New task", systemImage: "plus")
+            }
+            .accessibilityIdentifier("bucketList.newTask")
+        }
+    }
+
+    @ViewBuilder
+    private func sheetContent(_ sheet: BucketListSheet) -> some View {
+        switch sheet {
+        case .bucketName(let mode):
+            bucketName(mode) { bucketID in
+                if case .create = mode { viewModel.bucketCreated(bucketID) }
+            }
+        case .taskEditor(let launch):
+            taskEditor(launch)
+        }
+    }
+
+    /// Cleared after the current update, so a tapped "Delete Bucket" runs `confirmDelete()` first.
+    private var deletionIsPresented: Binding<Bool> {
+        Binding(
+            get: { viewModel.deletionPrompt != nil },
+            set: { isPresented in
+                guard !isPresented else { return }
+                _Concurrency.Task { viewModel.cancelDelete() }
+            }
+        )
+    }
+
+    /// The alert closes only through its two buttons, which call the ViewModel themselves.
+    private var alertIsPresented: Binding<Bool> {
+        Binding(get: { viewModel.alert != nil }, set: { _ in })
     }
 }
