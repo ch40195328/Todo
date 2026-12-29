@@ -48,7 +48,8 @@ final class CoreInteractorAppLaunchTests: XCTestCase {
         XCTAssertEqual(routes, [.onboarding, .main])
     }
 
-    func test_SP_AC11_appRoute_dropsEqualConsecutiveRoutes() async {
+    func test_appRoute_dropsEqualConsecutiveRoutes() async {
+        // Stream contract (SP TSD 5.1), not an AC: equal consecutive routes are dropped.
         // Given the route is .main;
         // When the schedule changes but still exists (another sprint value);
         // Then no second .main is emitted.

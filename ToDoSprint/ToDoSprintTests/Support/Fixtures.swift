@@ -64,7 +64,7 @@ enum Fixtures {
     /// A UTC instant, for building `Date`s without the real clock.
     static func utc(_ year: Int, _ month: Int, _ day: Int, _ hour: Int = 0, _ minute: Int = 0) -> Date {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: "UTC")!
+        calendar.timeZone = timeZone("UTC")
         let components = DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)
         guard let date = calendar.date(from: components) else {
             preconditionFailure("invalid UTC date in a fixture")
@@ -72,9 +72,17 @@ enum Fixtures {
         return date
     }
 
+    /// A time zone the tests know to exist. Fails with a message instead of a force unwrap.
+    static func timeZone(_ identifier: String) -> TimeZone {
+        guard let zone = TimeZone(identifier: identifier) else {
+            preconditionFailure("unknown time zone \(identifier) in a fixture")
+        }
+        return zone
+    }
+
     static func gregorian(timeZone identifier: String) -> Calendar {
         var calendar = Calendar(identifier: .gregorian)
-        calendar.timeZone = TimeZone(identifier: identifier)!
+        calendar.timeZone = timeZone(identifier)
         return calendar
     }
 }
