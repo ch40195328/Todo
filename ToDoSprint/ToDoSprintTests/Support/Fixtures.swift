@@ -9,6 +9,10 @@ enum Fixtures {
         CalendarDay(year: year, month: month, day: day)
     }
 
+    /// Every date expectation ("Sat 12 Jan", "Saturday 12 January") is written for this locale
+    /// (SP TSD: formatting tests pin en_GB), so the machine locale never changes a result.
+    static let gbLocale = Locale(identifier: "en_GB")
+
     /// A length the tests know to be valid. Crashes on the iteration 0 stub, by design.
     static func weeks(_ weeks: Int) -> SprintLength {
         guard let length = SprintLength(weeks: weeks) else {

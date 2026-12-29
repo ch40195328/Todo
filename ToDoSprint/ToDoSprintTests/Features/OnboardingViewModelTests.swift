@@ -13,7 +13,7 @@ final class OnboardingViewModelTests: XCTestCase {
         startResult: Result<Sprint, PersistenceError> = .success(Fixtures.twoWeekSprintOne())
     ) async -> (OnboardingViewModel, FakeOnboardingInteractor, _Concurrency.Task<Void, Never>) {
         let fake = FakeOnboardingInteractor(snapshot: snapshotSprintOneStart, startFirstSprintResult: startResult)
-        let viewModel = OnboardingViewModel(interactor: fake)
+        let viewModel = OnboardingViewModel(interactor: fake, locale: Fixtures.gbLocale)
         let loading = _Concurrency.Task { await viewModel.load() }
         let loaded = await waitUntil { viewModel.rows.count == 4 }
         XCTAssertTrue(loaded, "rows never loaded")
@@ -68,7 +68,7 @@ final class OnboardingViewModelTests: XCTestCase {
     func test_SP_AC1_beforeLoad_selectionIsDefault_noAlert_notStarting() {
         // Given a new ViewModel; Then 2 weeks is selected, no alert, not starting, no rows yet.
         let fake = FakeOnboardingInteractor(snapshot: nil, startFirstSprintResult: .success(Fixtures.twoWeekSprintOne()))
-        let viewModel = OnboardingViewModel(interactor: fake)
+        let viewModel = OnboardingViewModel(interactor: fake, locale: Fixtures.gbLocale)
 
         XCTAssertEqual(viewModel.selected, .default)
         XCTAssertNil(viewModel.alert)
@@ -190,7 +190,7 @@ final class OnboardingViewModelTests: XCTestCase {
         first.select(Fixtures.weeks(4))
         firstLoading.cancel()
 
-        let reopened = OnboardingViewModel(interactor: fake)
+        let reopened = OnboardingViewModel(interactor: fake, locale: Fixtures.gbLocale)
         let loading = _Concurrency.Task { await reopened.load() }
         defer { loading.cancel() }
         _ = await waitUntil { reopened.rows.count == 4 }
@@ -227,5 +227,76 @@ final class OnboardingViewModelTests: XCTestCase {
                        "2 weeks, last day Sunday 13 January")
         XCTAssertEqual(viewModel.selected, Fixtures.weeks(3))
         XCTAssertEqual(viewModel.rows.map(\.isSelected), [false, false, true, false])
+    }
+
+    // MARK: Copy (APP-FLOW 2.1 step 2 and step 6, SP UX 2)
+
+    func test_SP_AC1_copy_titleBodyFooterAndButton() {
+        // Given the onboarding screen; Then title, body, footer and button read exactly as APP-FLOW 2.1.
+        let fake = FakeOnboardingInteractor(snapshot: nil, startFirstSprintResult: .success(Fixtures.twoWeekSprintOne()))
+        let viewModel = OnboardingViewModel(interactor: fake, locale: Fixtures.gbLocale)
+
+        XCTAssertEqual(viewModel.title, "How long are your sprints?")
+        XCTAssertEqual(viewModel.bodyText,
+                       "A sprint is a short stretch of time you commit to. Your tasks live in buckets, "
+                       + "starting with Inbox, and you choose which ones go into each sprint.")
+        XCTAssertEqual(viewModel.footerText,
+                       "Today is day 1 of your first sprint. You can change the length later in Sprint settings.")
+        XCTAssertEqual(viewModel.startButtonTitle, "Start my first sprint")
+    }
+
+    func test_SP_AC3_saveErrorAlert_buttons_tryAgainAndOK() async {
+        // Given saving the first sprint fails; When the alert shows;
+        // Then its buttons are "Try Again" and "OK" (APP-FLOW 2.1 step 6, SP UX 2 save error).
+        let (viewModel, _, loading) = await makeLoaded(startResult: .failure(.saveFailed))
+        defer { loading.cancel() }
+
+        await viewModel.start()
+
+        XCTAssertNotNil(viewModel.alert)
+        XCTAssertEqual(viewModel.alertRetryTitle, "Try Again")
+        XCTAssertEqual(viewModel.alertDismissTitle, "OK")
+    }
+
+    func test_SP_AC3_saveErrorAlert_ok_closesAlert_keepsSelection() async {
+        // Given a failed start with 4 weeks checked; When the user taps "OK" (dismiss);
+        // Then the alert closes, 4 weeks stays checked, and nothing more is started.
+        let (viewModel, fake, loading) = await makeLoaded(startResult: .failure(.saveFailed))
+        defer { loading.cancel() }
+        viewModel.select(Fixtures.weeks(4))
+        await viewModel.start()
+
+        viewModel.dismissAlert()
+
+        XCTAssertNil(viewModel.alert)
+        XCTAssertEqual(viewModel.selected, Fixtures.weeks(4))
+        XCTAssertEqual(viewModel.rows.map(\.isSelected), [false, false, false, true])
+        XCTAssertEqual(fake.startFirstSprintCalls, [Fixtures.weeks(4)])
+    }
+
+    // MARK: Locale (APP-FLOW: "Dates use the device locale's format")
+
+    func test_SP_AC1_rows_otherLocale_datesFollowTheLocale() async {
+        // Given today is Sun 30 Dec 2029 and the device locale is en_US;
+        // When onboarding loads;
+        // Then each row still starts "<n> week(s) · last day " and shows the day number,
+        // but its date is not the en_GB form ("Sat 12 Jan"). Exact US strings are left to the system.
+        let fake = FakeOnboardingInteractor(snapshot: snapshotSprintOneStart,
+                                            startFirstSprintResult: .success(Fixtures.twoWeekSprintOne()))
+        let viewModel = OnboardingViewModel(interactor: fake, locale: Locale(identifier: "en_US"))
+        let loading = _Concurrency.Task { await viewModel.load() }
+        defer { loading.cancel() }
+        let loaded = await waitUntil { viewModel.rows.count == 4 }
+        XCTAssertTrue(loaded, "rows never loaded")
+
+        let prefixes = ["1 week · last day ", "2 weeks · last day ", "3 weeks · last day ", "4 weeks · last day "]
+        let dayNumbers = ["5", "12", "19", "26"]
+        for (index, row) in viewModel.rows.enumerated() {
+            XCTAssertTrue(row.title.hasPrefix(prefixes[index]), row.title)
+            XCTAssertNotEqual(row.title, expectedTitles[index])
+            XCTAssertTrue(row.title.dropFirst(prefixes[index].count).contains(dayNumbers[index]), row.title)
+            XCTAssertNotEqual(row.accessibilityLabel, expectedAccessibilityLabels[index])
+            XCTAssertTrue(row.accessibilityLabel.contains(dayNumbers[index]), row.accessibilityLabel)
+        }
     }
 }
