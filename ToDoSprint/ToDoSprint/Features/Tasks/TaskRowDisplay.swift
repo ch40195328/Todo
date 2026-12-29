@@ -24,6 +24,8 @@ struct TaskRowDisplay: Identifiable, Hashable, Sendable {
 }
 
 /// Pure mapper from a placed task to its row. TSD BT 8.0.
+/// Iteration 1: `today` is not used yet (no expiry or sprint wording); the `.myBuckets` meta line
+/// leaves out the bucket name (BT UX 2 item 3).
 enum TaskRowDisplayMapper {
     static func display(
         for placedTask: PlacedTask,
@@ -31,6 +33,28 @@ enum TaskRowDisplayMapper {
         context: TaskRowContext,
         locale: Locale
     ) -> TaskRowDisplay {
-        fatalError("Iteration 1 stub")
+        let task = placedTask.task
+        let effortText = TaskTextFormat.effortShort(task.effort)
+        let kindText = TaskTextFormat.kindName(task.deadline.kind)
+        let deadlineText = task.deadline.day.map { DayFormatter.short($0, locale: locale) }
+
+        var meta = [effortText, kindText]
+        if let deadlineText {
+            meta.append("Due \(deadlineText)")
+        }
+
+        let spokenDeadline = task.deadline.day.map { "due \(DayFormatter.long($0, locale: locale))" }
+            ?? "no deadline"
+        let accessibilityLabel = "\(task.title). \(TaskTextFormat.effortSpoken(task.effort)), \(kindText), \(spokenDeadline)."
+
+        return TaskRowDisplay(
+            id: task.id,
+            title: task.title,
+            effortText: effortText,
+            deadlineText: deadlineText,
+            firmLabel: task.deadline.kind == .firm ? "Firm" : nil,
+            metaText: meta.joined(separator: " · "),
+            accessibilityLabel: accessibilityLabel
+        )
     }
 }
