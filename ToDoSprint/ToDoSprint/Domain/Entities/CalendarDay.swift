@@ -14,20 +14,27 @@ struct CalendarDay: Hashable, Comparable, Sendable {
 
     /// Gregorian components in `calendar.timeZone`; the only `Date` entry point.
     init(date: Date, calendar: Calendar) {
-        fatalError("Iteration 0 stub")
+        var gregorian = Calendar(identifier: .gregorian)
+        gregorian.timeZone = calendar.timeZone
+        let components = gregorian.dateComponents([.year, .month, .day], from: date)
+        self.init(
+            year: components.year ?? 1970,
+            month: components.month ?? 1,
+            day: components.day ?? 1
+        )
     }
 
     /// Pure civil-day arithmetic, no Calendar.
     func adding(days: Int) -> CalendarDay {
-        fatalError("Iteration 0 stub")
+        CalendarDay(dayNumber: dayNumber + days)
     }
 
     /// Whole days from self to other; negative when other is earlier.
     func days(to other: CalendarDay) -> Int {
-        fatalError("Iteration 0 stub")
+        other.dayNumber - dayNumber
     }
 
     static func < (lhs: CalendarDay, rhs: CalendarDay) -> Bool {
-        fatalError("Iteration 0 stub")
+        (lhs.year, lhs.month, lhs.day) < (rhs.year, rhs.month, rhs.day)
     }
 }

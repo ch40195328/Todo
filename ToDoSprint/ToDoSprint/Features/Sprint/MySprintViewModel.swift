@@ -39,6 +39,11 @@ final class MySprintViewModel {
 
     /// Follows `mySprintUpdates()` and maps each snapshot to `MySprintDisplay`.
     func load() async {
-        fatalError("Iteration 0 stub")
+        for await snapshot in interactor.mySprintUpdates() {
+            let display = MySprintDisplayMapper.display(for: snapshot)
+            if state != .loaded(display) {
+                state = .loaded(display)
+            }
+        }
     }
 }

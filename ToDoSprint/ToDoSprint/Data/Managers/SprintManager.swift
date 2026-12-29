@@ -1,4 +1,6 @@
 import Foundation
+import os
+import SwiftData
 
 /// The sprint schedule store. Iteration 0 subset of TSD SP 4.3.
 protocol SprintManager: Sendable {
@@ -10,22 +12,95 @@ protocol SprintManager: Sendable {
     func startFirstSprint(_ schedule: SprintSchedule) async throws -> SprintSchedule
 }
 
+/// Each call uses its own `ModelContext`, created and used synchronously inside the actor.
 actor SwiftDataSprintManager: SprintManager {
     private let persistence: any PersistenceService
+    private let logger = Logger(subsystem: "TodoSprint", category: "SprintManager")
+    private var subscribers = StreamSubscribers<SprintSchedule?>()
 
     init(persistence: any PersistenceService) {
         self.persistence = persistence
     }
 
     func schedule() async throws -> SprintSchedule? {
-        fatalError("Iteration 0 stub")
+        let context = try makeContext()
+        return storedSchedule(in: try records(in: context))
     }
 
     nonisolated func scheduleUpdates() -> AsyncStream<SprintSchedule?> {
-        fatalError("Iteration 0 stub")
+        let (stream, continuation) = AsyncStream<SprintSchedule?>.makeStream()
+        let id = UUID()
+        let registration = _Concurrency.Task { await self.register(id, continuation) }
+        continuation.onTermination = { _ in
+            registration.cancel()
+            _Concurrency.Task { await self.unregister(id) }
+        }
+        return stream
     }
 
     func startFirstSprint(_ schedule: SprintSchedule) async throws -> SprintSchedule {
-        fatalError("Iteration 0 stub")
+        let context = try makeContext()
+        let existing = try records(in: context)
+        if let stored = storedSchedule(in: existing) {
+            return stored
+        }
+        let record = existing.first ?? insertRecord(in: context)
+        SprintScheduleRecordMapper.write(schedule, to: record)
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            logger.error("Saving the first sprint failed: \(error.localizedDescription, privacy: .public)")
+            throw PersistenceError.saveFailed
+        }
+        subscribers.send(schedule)
+        return schedule
+    }
+
+    // MARK: - Private
+
+    private func makeContext() throws -> ModelContext {
+        let context = ModelContext(try persistence.container())
+        context.autosaveEnabled = false
+        return context
+    }
+
+    private func records(in context: ModelContext) throws -> [SprintScheduleRecord] {
+        do {
+            return try context.fetch(FetchDescriptor<SprintScheduleRecord>())
+        } catch {
+            logger.error("Reading the sprint schedule failed: \(error.localizedDescription, privacy: .public)")
+            throw PersistenceError.loadFailed
+        }
+    }
+
+    private func insertRecord(in context: ModelContext) -> SprintScheduleRecord {
+        let record = SprintScheduleRecord()
+        context.insert(record)
+        return record
+    }
+
+    /// The mapped schedule; with several records (defensive) the earliest first sprint start wins.
+    private func storedSchedule(in records: [SprintScheduleRecord]) -> SprintSchedule? {
+        let mapped = records.compactMap(SprintScheduleRecordMapper.schedule(from:))
+        if mapped.contains(where: \.fellBack) {
+            logger.error("A stored sprint length was outside 1...4 weeks; the default was used.")
+        }
+        return mapped.map(\.schedule).min { $0.firstSprintStart < $1.firstSprintStart }
+    }
+
+    private func register(_ id: UUID, _ continuation: AsyncStream<SprintSchedule?>.Continuation) {
+        guard !_Concurrency.Task.isCancelled else { return }
+        do {
+            let context = try makeContext()
+            subscribers.add(id, continuation, current: storedSchedule(in: try records(in: context)))
+        } catch {
+            logger.error("Schedule stream could not read the current value.")
+            subscribers.add(id, continuation)
+        }
+    }
+
+    private func unregister(_ id: UUID) {
+        subscribers.remove(id)
     }
 }

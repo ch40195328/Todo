@@ -12,14 +12,14 @@ final class SystemClockService: ClockService {
     init() {}
 
     func now() -> Date {
-        fatalError("Iteration 0 stub")
+        Date()
     }
 
     var calendar: Calendar {
-        fatalError("Iteration 0 stub")
+        Calendar.autoupdatingCurrent
     }
 
     func sleep(for duration: Duration) async throws {
-        fatalError("Iteration 0 stub")
+        try await _Concurrency.Task.sleep(for: duration)
     }
 }

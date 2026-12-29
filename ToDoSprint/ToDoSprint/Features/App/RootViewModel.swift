@@ -20,7 +20,18 @@ final class RootViewModel {
     }
 
     /// Called from the View's `.task`: prepares the launch, then follows `appRouteUpdates()`.
+    /// Iteration 0: if the store cannot be opened the route stays `.launching` (the launch alert comes later).
     func start() async {
-        fatalError("Iteration 0 stub")
+        do {
+            try await interactor.prepareForLaunch()
+        } catch {
+            return
+        }
+        for await appRoute in interactor.appRouteUpdates() {
+            let next: Route = appRoute == .onboarding ? .onboarding : .main
+            if route != next {
+                route = next
+            }
+        }
     }
 }
