@@ -86,15 +86,15 @@ final class BucketNameViewModelTests: XCTestCase {
     // MARK: Save, valid (AC-1, AC-3, AC-50)
 
     func test_BT_AC1_save_create_sendsTrimmedName_finishesWithCreatedID() async {
-        // Given "  Errands  " is typed; When Save; Then createBucket receives "Errands" (trimmed),
-        // and the sheet finishes with the created bucket's id; no error, not saving.
+        // Given "  Errands  " is typed; When Save; Then createBucket receives the name as typed (BucketNamePolicy trims it
+        // in CoreInteractor, tested there; TSD BT 8.3 and 6.1), and the sheet finishes with the created bucket's id; no error, not saving.
         let fake = FakeBucketNameInteractor()
         let viewModel = BucketNameViewModel(interactor: fake, mode: .create)
         viewModel.name = "  Errands  "
 
         await viewModel.save()
 
-        XCTAssertEqual(fake.calls, [.createBucket("Errands")])
+        XCTAssertEqual(fake.calls, [.createBucket("  Errands  ")])
         XCTAssertEqual(viewModel.didFinish, fake.createdID)
         XCTAssertNil(viewModel.inlineError)
         XCTAssertNil(viewModel.alert)
@@ -102,14 +102,14 @@ final class BucketNameViewModelTests: XCTestCase {
     }
 
     func test_BT_AC3_save_rename_sendsBucketAndTrimmedName_finishes() async {
-        // Given rename of "Work" to " Office "; When Save; Then renameBucket(Work, "Office") and the sheet finishes with Work.
+        // Given rename of "Work" to " Office "; When Save; Then renameBucket(Work, " Office ") (as typed; the Policy trims in CoreInteractor) and the sheet finishes with Work.
         let fake = FakeBucketNameInteractor()
         let viewModel = BucketNameViewModel(interactor: fake, mode: .rename(workID, currentName: "Work"))
         viewModel.name = " Office "
 
         await viewModel.save()
 
-        XCTAssertEqual(fake.calls, [.renameBucket(workID, "Office")])
+        XCTAssertEqual(fake.calls, [.renameBucket(workID, " Office ")])
         XCTAssertEqual(viewModel.didFinish, workID)
     }
 
@@ -292,7 +292,7 @@ final class BucketNameViewModelTests: XCTestCase {
 
         XCTAssertNil(viewModel.alert)
         XCTAssertEqual(viewModel.name, "Office")
-        XCTAssertEqual(fake.calls, [.renameBucket(workID, "Office")])
+        XCTAssertEqual(fake.calls, [.renameBucket(workID, " Office ")])
         XCTAssertNil(viewModel.didFinish)
     }
 }
