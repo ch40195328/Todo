@@ -61,6 +61,8 @@ final class AddTasksPickerViewModel {
     var isAddEnabled: Bool {
         !selection.isEmpty && !isAdding
     }
+    /// The planning variant (a fixed slot) is pushed onto the Wrap-up sheet's stack (PL UX 5).
+    var isPushed: Bool { fixedSlot != nil }
     /// "Close" is shown only when `closeFlow` is set.
     var showsClose: Bool { closeFlow != nil }
 

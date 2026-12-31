@@ -1,22 +1,26 @@
 import SwiftUI
 
-/// S-02: large title "My Sprint", the toolbar ("Add existing tasks", "+"), the list and its sheets.
+/// S-02: large title "My Sprint", the toolbar ("Add existing tasks", "+", More with the one "Plan"
+/// entry), the list (with the wrap-up card) and its sheets.
 /// The sheets come in as builder closures (PATTERNS 7); they run inside `body` and must not do real work.
-/// Iteration 2: no More menu yet (planning and Sprint settings come later).
+/// No Sprint settings entry yet.
 struct MySprintView: View {
     /// Owned as state so a rebuilt View keeps its loaded display.
     @State private var viewModel: MySprintViewModel
     private let taskEditor: @MainActor (TaskEditorLaunch) -> AnyView
     private let addTasks: @MainActor () -> AnyView
+    private let wrapUp: @MainActor (WrapUpLaunch, @escaping @MainActor () -> Void) -> AnyView
 
     init(
         viewModel: MySprintViewModel,
         taskEditor: @escaping @MainActor (TaskEditorLaunch) -> AnyView,
-        addTasks: @escaping @MainActor () -> AnyView
+        addTasks: @escaping @MainActor () -> AnyView,
+        wrapUp: @escaping @MainActor (WrapUpLaunch, @escaping @MainActor () -> Void) -> AnyView
     ) {
         _viewModel = State(initialValue: viewModel)
         self.taskEditor = taskEditor
         self.addTasks = addTasks
+        self.wrapUp = wrapUp
     }
 
     var body: some View {
@@ -27,7 +31,9 @@ struct MySprintView: View {
                 .toolbar { toolbar }
         }
         .sheet(item: $viewModel.presented) { sheet in
-            if let launch = viewModel.editorLaunch(for: sheet) {
+            if case .wrapUp(let launch) = sheet {
+                wrapUp(launch) { viewModel.presented = nil }
+            } else if let launch = viewModel.editorLaunch(for: sheet) {
                 taskEditor(launch)
             } else {
                 addTasks()
@@ -77,6 +83,13 @@ struct MySprintView: View {
                 Label(viewModel.newTaskTitle, systemImage: "plus")
             }
             .accessibilityIdentifier("mySprint.newTask")
+            Menu {
+                Button(viewModel.planMenuTitle) { viewModel.openPlanning() }
+                    .accessibilityIdentifier("mySprint.more.plan")
+            } label: {
+                Label(viewModel.moreMenuTitle, systemImage: "ellipsis")
+            }
+            .accessibilityIdentifier("mySprint.more")
         }
     }
 }

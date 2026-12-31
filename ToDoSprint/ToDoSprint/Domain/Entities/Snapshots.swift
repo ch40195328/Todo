@@ -19,7 +19,8 @@ struct OnboardingSnapshot: Hashable, Sendable {
     let options: [SprintLengthOption]
 }
 
-/// S-02. TSD SP 2, iteration 2 subset: no `planningEntry`, no `wrapUpCard` (later iterations add them).
+/// S-02. TSD SP 2. `planningEntry` and `wrapUpCard` are defaulted in the initializer so earlier call
+/// sites compile (iteration 4 stub step).
 struct MySprintSnapshot: Hashable, Sendable {
     let today: CalendarDay
     let sprint: Sprint
@@ -37,6 +38,38 @@ struct MySprintSnapshot: Hashable, Sendable {
     let nextSprintEffort: EffortTotal
     /// "Add existing tasks" in the empty states (AC-18).
     let hasPullCandidates: Bool
+    /// The More menu entry (SP AC-60), from `PlanningEntryPolicy`.
+    let planningEntry: PlanningEntry
+    /// SC TSD 6.3 `wrapUpCardEvaluation(...).card`.
+    let wrapUpCard: WrapUpCard?
+
+    init(
+        today: CalendarDay,
+        sprint: Sprint,
+        position: SprintPosition,
+        nextSprint: Sprint,
+        thisSprintTasks: [PlacedTask],
+        nextSprintTasks: [PlacedTask],
+        doneTasks: [PlacedTask],
+        effort: SprintEffortSummary,
+        nextSprintEffort: EffortTotal,
+        hasPullCandidates: Bool,
+        planningEntry: PlanningEntry = .planNextSprint,
+        wrapUpCard: WrapUpCard? = nil
+    ) {
+        self.today = today
+        self.sprint = sprint
+        self.position = position
+        self.nextSprint = nextSprint
+        self.thisSprintTasks = thisSprintTasks
+        self.nextSprintTasks = nextSprintTasks
+        self.doneTasks = doneTasks
+        self.effort = effort
+        self.nextSprintEffort = nextSprintEffort
+        self.hasPullCandidates = hasPullCandidates
+        self.planningEntry = planningEntry
+        self.wrapUpCard = wrapUpCard
+    }
 }
 
 enum PersistenceError: Error, Equatable, Sendable {

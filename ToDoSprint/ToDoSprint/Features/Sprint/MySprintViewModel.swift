@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-/// S-02. TSD SP 8.3, iteration 2 subset (no wrap-up card, planning or settings).
+/// S-02. TSD SP 8.3 (no Sprint settings yet). The card and More menu intents: `+WrapUp`.
 @MainActor
 @Observable
 final class MySprintViewModel {
@@ -21,8 +21,8 @@ final class MySprintViewModel {
     /// "Call bank, marked done", "Call bank, marked not done", "Call bank, sent back to Work".
     private(set) var announcement: MySprintAnnouncement? = nil
 
-    /// The latest snapshot: where each row is, its title and bucket.
-    @ObservationIgnored private var snapshot: MySprintSnapshot?
+    /// The latest snapshot: where each row is, its title and bucket, the card and the planning entry.
+    @ObservationIgnored private(set) var snapshot: MySprintSnapshot?
     /// The call "Try Again" repeats.
     @ObservationIgnored private var retry: (@MainActor () async -> Void)?
 
@@ -99,7 +99,25 @@ final class MySprintViewModel {
         retry = nil
     }
 
+    /// "Not now" (SC TSD 9.1): `dismissWrapUpCard(for:)`; on `PersistenceError` O-5 with retry and the
+    /// card stays full; other errors are silent. Not a data change.
+    func dismissCard() async {
+        guard let card = snapshot?.wrapUpCard else { return }
+        await dismissCard(for: card.sprintStart)
+    }
+
     // MARK: - Private
+
+    private func dismissCard(for sprintStart: CalendarDay) async {
+        do {
+            try await interactor.dismissWrapUpCard(for: sprintStart)
+        } catch is PersistenceError {
+            retry = { [weak self] in await self?.dismissCard(for: sprintStart) }
+            alert = Self.saveErrorAlert
+        } catch {
+            // Guards: silent.
+        }
+    }
 
     /// Runs one row command. A `PersistenceError` shows O-5 with a retry; guard errors are silent,
     /// the stream already shows the truth (SP TSD 9.2).

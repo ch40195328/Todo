@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// One row per task; owned by `SwiftDataTaskManager`. TSD BT 3, iteration 3 subset: the planning
-/// fields are added later with defaults (a shared change).
+/// One row per task; owned by `SwiftDataTaskManager`. TSD BT 3, with the planning fields (defaulted;
+/// mapped by `TaskRecordMapper`, Track B).
 /// Tasks reference buckets by value, not by relationship. CloudKit-compatible.
 @Model
 final class TaskRecord {
@@ -25,6 +25,10 @@ final class TaskRecord {
     var expiredDayKey: Int? = nil
     /// yyyymmdd keys of `Task.ignoredSprintOfferDays` (BT TSD 6.6).
     var ignoredSprintOfferDayKeys: [Int] = []
+    /// yyyymmdd keys of `Task.planningMemory.skipped` (PL TSD 4, BT TSD 3).
+    var planningSkippedDayKeys: [Int] = []
+    /// yyyymmdd keys of `Task.planningMemory.accepted` (PL TSD 4, BT TSD 3).
+    var planningAcceptedDayKeys: [Int] = []
     var createdAt: Date = Date.distantPast
 
     init() {}

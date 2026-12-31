@@ -3,7 +3,8 @@ import Foundation
 /// Which bars end because their restore can no longer apply (AC-51; BT TSD 5.5). Pure. TSD BT 6.11.
 enum UndoInvalidationPolicy {
     /// `.undo(.deletedTask(t))` or `.undo(.completedOutsideSprint(t))` with `t.bucketID == bucketID` or
-    /// `t.id` in `deletedTaskIDs`; `.sprintOffer` whose task is in `deletedTaskIDs`; nothing else.
+    /// `t.id` in `deletedTaskIDs`; `.sprintOffer`, `.acceptedSuggestion` and `.skippedSuggestion` whose task
+    /// is in `deletedTaskIDs`; nothing else.
     static func barsEndedByBucketDeletion(
         bars: [TransientBar],
         bucketID: BucketID,
@@ -15,6 +16,9 @@ enum UndoInvalidationPolicy {
                 return task.bucketID == bucketID || deletedTaskIDs.contains(task.id)
             case .undo(.deletedBucket):
                 return false
+            case .undo(.acceptedSuggestion(let taskID, _, _, _)), .undo(.skippedSuggestion(let taskID, _, _)):
+                // BT TSD 6.11: ended when its task was deleted with the bucket.
+                return deletedTaskIDs.contains(taskID)
             case .sprintOffer(let taskID, _, _):
                 return deletedTaskIDs.contains(taskID)
             case .extendConfirmation:

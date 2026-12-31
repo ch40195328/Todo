@@ -29,12 +29,12 @@ extension MySprintViewModel {
         "\(row.canMarkNotDone ? markNotDoneActionTitle : markDoneActionTitle), \(row.title)"
     }
 
-    /// What the task editor opens with for a sheet; nil for the picker.
+    /// What the task editor opens with for a sheet; nil for the picker and the wrap-up flow.
     func editorLaunch(for sheet: MySprintSheet) -> TaskEditorLaunch? {
         switch sheet {
         case .newTask: TaskEditorLaunch(mode: .new(.mySprint))
         case .editTask(let taskID): TaskEditorLaunch(mode: .edit(taskID))
-        case .addTasks: nil
+        case .addTasks, .wrapUp: nil
         }
     }
 
