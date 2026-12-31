@@ -23,9 +23,13 @@ struct OnboardingView: View {
                 ForEach(viewModel.rows) { row in
                     OnboardingLengthRow(row: row) { viewModel.select(row.length) }
                 }
-            } footer: {
-                Text(viewModel.footerText)
             }
+            Section {
+                footer
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+            .listSectionSpacing(.compact)
             if dynamicTypeSize.isAccessibilitySize {
                 Section {
                     startButton
@@ -68,9 +72,23 @@ struct OnboardingView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 
+    /// A plain text row, not a `Section` footer: the system audit reports a List section footer as
+    /// "Dynamic Type font sizes are partially unsupported", while a row's text scales at every size.
+    private var footer: some View {
+        Text(viewModel.footerText)
+            .font(.footnote)
+            .foregroundStyle(.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .listRowInsets(EdgeInsets(top: 0, leading: 20, bottom: 8, trailing: 20))
+    }
+
+    /// The label wraps instead of truncating at large text sizes.
     private var startButton: some View {
         Button(action: start) {
             Text(viewModel.startButtonTitle)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.glassProminent)
