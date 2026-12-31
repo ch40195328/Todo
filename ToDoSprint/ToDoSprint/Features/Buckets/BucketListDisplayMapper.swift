@@ -30,10 +30,14 @@ enum BucketListDisplayMapper {
         }
     }
 
-    /// "<name> is ready for your first task." when there is exactly one bucket and it has no tasks (AC-17).
+    /// "Inbox is ready for your first task." when Inbox is the only bucket and it has no tasks (AC-17;
+    /// BT UX 3: "whenever Inbox is the only bucket and the app holds no tasks at all"). Inbox is the
+    /// bucket named exactly `Bucket.inboxName`: a lone empty bucket with any other name, such as one made
+    /// after Inbox was deleted or a renamed Inbox, shows the plain list instead.
     static func invitation(for buckets: [BucketSummary]) -> String? {
-        guard buckets.count == 1, let only = buckets.first, only.openTaskCount == 0 else { return nil }
-        return "\(only.bucket.name) is ready for your first task."
+        guard buckets.count == 1, let only = buckets.first, only.openTaskCount == 0,
+              only.bucket.name == Bucket.inboxName else { return nil }
+        return "\(Bucket.inboxName) is ready for your first task."
     }
 
     /// O-4 with the parts that are zero left out (iteration 1: no Expired or Done-section counts yet).
