@@ -32,3 +32,10 @@ The wrap-up card, sprint check, planning, Sprint settings, the bucket detail Mor
 | Track B | `ExpiryPolicy`, `Features/Expired/*`, `CoreInteractor+Expired*`, `TaskRecordMapper` `expiredOn`, `BucketListDisplayMapper` and `BucketListView` Expired row, `TaskEditorViewModel` expired mode (switch in place), `TransientBarsDisplayMapper` extend confirmation, `SprintOfferPolicy` extend context, tests for these |
 
 Cross-track calls are fixed in the stubs. A track needing a shared file or the other's file stops and reports.
+
+## Ownership decisions after the stubs (binding)
+- The expired guard in `SprintMembershipPolicy.pull` (SP AC-37: an expired task cannot be pulled, `expiredCannotBePulled`): **Track B**, together with `PullCandidatePolicy` excluding expired tasks.
+- `CoreInteractor+TaskEditor.swift` and `TaskEditorViewModel*`: **Track B** (expired mode, the snapshot's `isExpired` and `overdue`, the switch in place), including the `ensureDayEvaluated()` calls inside `createTask` and `updateTask`. Track A does not edit these two.
+- `ensureDayEvaluated()` call sites in `+SprintCommands`, `+TaskCommands`, `+Undo`: **Track A**.
+- Test fakes: Track A's test-engineer owns and extends the shared fakes `FakeSprintManager`, `FakeDayManager`, `FakeTaskManager` (real compare-and-set behavior for `replaceSchedule` and `replaceIfUnchanged`), `FakeAppLaunchInteractor`. Track B's test-engineer must not edit those; it creates its own fakes with unique names (`FakeTaskManagerForExpired`, `FakeExpiredListInteractor`, `FakeExtendInteractor`, etc.).
+- `IterationThreeCompat.swift` (default no-op members for fakes) stays; a fake that declares a member itself overrides it.
