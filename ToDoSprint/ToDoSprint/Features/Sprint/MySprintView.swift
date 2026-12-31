@@ -1,8 +1,9 @@
 import SwiftUI
 
-/// S-02: large title "My Sprint", the toolbar ("Add existing tasks", "+"), the list and its sheets.
+/// S-02: large title "My Sprint", the toolbar ("Add existing tasks", "+", More with the one "Plan"
+/// entry), the list (with the wrap-up card) and its sheets.
 /// The sheets come in as builder closures (PATTERNS 7); they run inside `body` and must not do real work.
-/// Iteration 4 stub step: the wrap-up sheet is routed; the card row and the More menu are Track A's.
+/// No Sprint settings entry yet.
 struct MySprintView: View {
     /// Owned as state so a rebuilt View keeps its loaded display.
     @State private var viewModel: MySprintViewModel
@@ -82,6 +83,13 @@ struct MySprintView: View {
                 Label(viewModel.newTaskTitle, systemImage: "plus")
             }
             .accessibilityIdentifier("mySprint.newTask")
+            Menu {
+                Button(viewModel.planMenuTitle) { viewModel.openPlanning() }
+                    .accessibilityIdentifier("mySprint.more.plan")
+            } label: {
+                Label(viewModel.moreMenuTitle, systemImage: "ellipsis")
+            }
+            .accessibilityIdentifier("mySprint.more")
         }
     }
 }

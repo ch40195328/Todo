@@ -10,11 +10,31 @@ enum MySprintDisplayMapper {
             effort: isSprintEmpty ? nil : snapshot.effort,
             locale: locale
         )
+        let card = snapshot.wrapUpCard.map(WrapUpCardDisplayMapper.display(for:))
+        let planMenuTitle = planMenuTitle(for: snapshot.planningEntry)
         guard !(isSprintEmpty && snapshot.nextSprintTasks.isEmpty) else {
             let empty = snapshot.hasPullCandidates ? emptyStateWithOpenTasks : emptyState
-            return MySprintDisplay(header: header, content: .fullEmpty(empty, showsAddExisting: snapshot.hasPullCandidates))
+            return MySprintDisplay(
+                header: header,
+                card: card,
+                content: .fullEmpty(empty, showsAddExisting: snapshot.hasPullCandidates),
+                planMenuTitle: planMenuTitle
+            )
         }
-        return MySprintDisplay(header: header, content: sections(for: snapshot, locale: locale))
+        return MySprintDisplay(
+            header: header,
+            card: card,
+            content: sections(for: snapshot, locale: locale),
+            planMenuTitle: planMenuTitle
+        )
+    }
+
+    /// The More menu entry: "Plan next sprint" | "Plan this sprint" (SP AC-60, PL AC-27, AC-38).
+    static func planMenuTitle(for entry: PlanningEntry) -> String {
+        switch entry {
+        case .planNextSprint: "Plan next sprint"
+        case .planThisSprint: "Plan this sprint"
+        }
     }
 
     /// "Day 5 of 14, last day Sat 12 Jan"; VoiceOver "Day 5 of 14, last day Saturday 12 January".

@@ -12,6 +12,9 @@ struct MySprintListView: View {
     var body: some View {
         List {
             headerSection
+            if let card = display.card {
+                WrapUpCardRow(card: card, viewModel: viewModel)
+            }
             switch display.content {
             case .fullEmpty(let emptyState, let showsAddExisting):
                 fullEmptySection(emptyState, showsAddExisting: showsAddExisting)

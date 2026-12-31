@@ -39,7 +39,8 @@ final class RootViewModel {
     }
 
     /// Called from the View's `.task` (SP TSD 5.3): prepares the launch, then follows
-    /// `appRouteUpdates()`, `observeDayChanges()` and `dayEvaluationIssueUpdates()` together until cancelled.
+    /// `appRouteUpdates()`, `observeDayChanges()`, `observeWrapUpCard()` (SC TSD 6.4: the card is recorded
+    /// whichever tab is shown) and `dayEvaluationIssueUpdates()` together until cancelled.
     /// A failed preparation sets `.loadFailed` and the launch alert; nothing else runs.
     func start() async {
         do {
@@ -51,8 +52,9 @@ final class RootViewModel {
         }
         async let routes: Void = followRoutes()
         async let days: Void = observeDays()
+        async let card: Void = observeCard()
         async let issues: Void = followIssues()
-        _ = await (routes, days, issues)
+        _ = await (routes, days, card, issues)
     }
 
     /// "Try Again" on the launch alert: clears the alert and runs `start()` again (SP AC-66).
@@ -93,6 +95,10 @@ final class RootViewModel {
 
     private func observeDays() async {
         await interactor.observeDayChanges()
+    }
+
+    private func observeCard() async {
+        await interactor.observeWrapUpCard()
     }
 
     private func followRoutes() async {

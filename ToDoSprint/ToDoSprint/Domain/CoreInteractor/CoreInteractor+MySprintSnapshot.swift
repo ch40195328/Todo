@@ -6,6 +6,8 @@ extension CoreInteractor {
     /// Places every task with `SprintPlacementPolicy` against `schedule.currentSprint`, splits with
     /// `SprintBoardPolicy`, sums with `SprintEffortPolicy`, and sets `hasPullCandidates` from
     /// `PullCandidatePolicy`. Tasks whose bucket is missing are left out (BT TSD 3; SP AC-47).
+    /// `planningEntry` from `PlanningEntryPolicy` (SP AC-60); `wrapUpCard` from
+    /// `wrapUpCardEvaluation(...).card` with the stored card `memory` (SC TSD 6.3; SP AC-51, AC-58, AC-59).
     /// Snapshot gating (SP TSD 5.4): sprint snapshots are built only from a schedule evaluated for
     /// today (`evaluatedThrough >= today`). Other combinations (the day has turned and the evaluation has
     /// not written yet) are skipped; the evaluation's write emits the right one. A clock set back passes,
@@ -19,15 +21,11 @@ extension CoreInteractor {
         schedule: SprintSchedule,
         tasks: [Task],
         buckets: [Bucket],
+        memory: WrapUpCardMemory?,
         today: CalendarDay
     ) -> MySprintSnapshot {
         let sprint = schedule.currentSprint
-        let bucketNames = Dictionary(buckets.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
-        let placed = tasks.compactMap { task -> PlacedTask? in
-            guard let bucketName = bucketNames[task.bucketID] else { return nil }
-            let placement = SprintPlacementPolicy.placement(of: task, currentSprint: sprint)
-            return PlacedTask(task: task, placement: placement, bucketName: bucketName)
-        }
+        let placed = placedTasks(tasks, buckets: buckets, currentSprint: sprint)
         let sections = SprintBoardPolicy.split(placed)
         let candidates = PullCandidatePolicy.candidates(tasks: tasks, buckets: buckets, schedule: schedule)
         return MySprintSnapshot(
@@ -43,7 +41,15 @@ extension CoreInteractor {
                 done: sections.done.map(\.task)
             ),
             nextSprintEffort: SprintEffortPolicy.total(of: sections.nextSprint.map(\.task)),
-            hasPullCandidates: candidates.emptyReason == nil
+            hasPullCandidates: candidates.emptyReason == nil,
+            planningEntry: PlanningEntryPolicy.entry(schedule: schedule, today: today),
+            wrapUpCard: wrapUpCardEvaluation(
+                tasks: tasks,
+                buckets: buckets,
+                schedule: schedule,
+                memory: memory,
+                today: today
+            ).card
         )
     }
 }

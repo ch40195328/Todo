@@ -5,11 +5,11 @@ import Foundation
 enum SprintCheckPolicy {
     /// `placement == .thisSprint && task.status == .open && task.expiredOn == nil`.
     static func isUndecided(_ task: Task, placement: SprintPlacement) -> Bool {
-        fatalError("Iteration 4 stub")
+        placement == .thisSprint && task.status == .open && task.expiredOn == nil
     }
 
     /// Only undecided tasks: never done, Next sprint, no-sprint or expired ones. Input order kept.
     static func undecided(_ placed: [PlacedTask]) -> [PlacedTask] {
-        fatalError("Iteration 4 stub")
+        placed.filter { isUndecided($0.task, placement: $0.placement) }
     }
 }
