@@ -28,7 +28,7 @@ enum SprintWindowPolicy {
 
     /// `sprint(start: schedule.currentSprint.nextSprintStart, length: schedule.nextLength)` (SP TSD 6.1).
     static func nextSprint(of schedule: SprintSchedule) -> Sprint {
-        fatalError("Iteration 3 stub")
+        sprint(start: schedule.currentSprint.nextSprintStart, length: schedule.nextLength)
     }
 
     /// SP TSD 6.1 (AC-10, AC-11, AC-41, AC-42, AC-67). `today <= current.lastDay`: the same sprint with
@@ -36,7 +36,26 @@ enum SprintWindowPolicy {
     /// `today > current.lastDay`: the sprint containing today, counted from `nextSprint(of:)` in steps of
     /// `nextLength.days` (arithmetic, no loop); `previousSprintStart = old current.start`.
     static func advance(_ schedule: SprintSchedule, today: CalendarDay) -> SprintSchedule {
-        fatalError("Iteration 3 stub")
+        let current = schedule.currentSprint
+        guard today > current.lastDay else {
+            return SprintSchedule(
+                firstSprintStart: schedule.firstSprintStart,
+                currentSprint: current,
+                nextLength: schedule.nextLength,
+                previousSprintStart: schedule.previousSprintStart,
+                evaluatedThrough: max(schedule.evaluatedThrough, today)
+            )
+        }
+        let first = nextSprint(of: schedule)
+        let step = schedule.nextLength.days
+        let index = first.start.days(to: today) / step
+        return SprintSchedule(
+            firstSprintStart: schedule.firstSprintStart,
+            currentSprint: sprint(start: first.start.adding(days: index * step), length: schedule.nextLength),
+            nextLength: schedule.nextLength,
+            previousSprintStart: current.start,
+            evaluatedThrough: max(schedule.evaluatedThrough, today)
+        )
     }
 
     /// `dayNumber = clamp(start.days(to: today) + 1, 1, length.days)`. Before the start it reads Day 1.
