@@ -38,7 +38,17 @@ enum AppComposer {
         let mySprint = MySprintBuilder(
             interactor: core,
             taskEditor: { launch in AnyView(taskEditor.build(launch: launch)) },
-            addTasks: { AnyView(addTasksPicker.build()) }
+            addTasks: { AnyView(addTasksPicker.build()) },
+            wrapUp: { launch, dismissSheet in
+                AnyView(WrapUpFlowBuilder(
+                    interactor: core,
+                    launch: launch,
+                    stepBuilder: { step, actions in
+                        makeWrapUpStep(step, launch: launch, actions: actions, core: core, picker: addTasksPicker)
+                    },
+                    dismissSheet: dismissSheet
+                ).build())
+            }
         )
         let bucketName = BucketNameBuilder(interactor: core)
         let bucketDetail = BucketDetailBuilder(
