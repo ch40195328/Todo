@@ -292,7 +292,7 @@ final class BucketNameViewModelTests: XCTestCase {
 
         XCTAssertNil(viewModel.alert)
         XCTAssertEqual(viewModel.name, "Office")
-        XCTAssertEqual(fake.calls, [.renameBucket(workID, " Office ")])
+        XCTAssertEqual(fake.calls, [.renameBucket(workID, "Office")])
         XCTAssertNil(viewModel.didFinish)
     }
 }
