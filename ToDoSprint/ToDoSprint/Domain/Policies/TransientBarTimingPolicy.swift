@@ -7,6 +7,12 @@ enum TransientBarTimingPolicy {
     /// undo without AT: 6 s, does not end on a data change (AC-32). undo with AT: no timeout, ends on
     /// a data change (AC-43, AC-47). sprintOffer: 6 s without AT, none with AT; always ends on a data change.
     static func window(for tag: TransientBarKindTag, assistiveTechnologyRunning: Bool) -> TransientBarWindow {
-        fatalError("Iteration 2 stub")
+        let timeout: Duration? = assistiveTechnologyRunning ? nil : standardDuration
+        switch tag {
+        case .undo:
+            return TransientBarWindow(timeout: timeout, endsOnDataChange: assistiveTechnologyRunning)
+        case .sprintOffer:
+            return TransientBarWindow(timeout: timeout, endsOnDataChange: true)
+        }
     }
 }

@@ -17,3 +17,16 @@ struct SprintOfferDisplay: Identifiable, Hashable, Sendable {
     /// "Add to this sprint".
     let buttonTitle: String
 }
+
+/// One VoiceOver announcement the overlay posts at high priority: a new toast ("Deleted “Call bank”.
+/// Undo available"), a new offer, or a restore ("Restored Call bank"). A new id for every event, so the
+/// same text twice is announced twice.
+struct BarAnnouncement: Identifiable, Hashable, Sendable {
+    let id: UUID
+    let text: String
+
+    init(_ text: String) {
+        self.id = UUID()
+        self.text = text
+    }
+}

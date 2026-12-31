@@ -11,12 +11,26 @@ struct TaskCompletion: Hashable, Sendable {
 enum TaskCompletionPolicy {
     /// `.nextSprint`: `.markDoneNotAllowedInNextSprint`. `.none`: status `.done(today)`, membership nil,
     /// `offersUndo` true. `.thisSprint`: status `.done(today)`, membership kept, `offersUndo` false.
-    /// `.doneInThisSprint`, `.completed`: TSD silent; the implementing track decides (see the stub report).
+    /// `.doneInThisSprint`, `.completed` (TSD silent; decided by Track 1): already done, so the task is
+    /// returned unchanged with `offersUndo` false and the caller writes nothing.
     static func complete(
         _ task: Task,
         placement: SprintPlacement,
         today: CalendarDay
     ) -> Result<TaskCompletion, TaskActionError> {
-        fatalError("Iteration 2 stub")
+        var updated = task
+        switch placement {
+        case .nextSprint:
+            return .failure(.markDoneNotAllowedInNextSprint)
+        case .none:
+            updated.status = .done(on: today)
+            updated.sprintMembership = nil
+            return .success(TaskCompletion(updated: updated, offersUndo: true))
+        case .thisSprint:
+            updated.status = .done(on: today)
+            return .success(TaskCompletion(updated: updated, offersUndo: false))
+        case .doneInThisSprint, .completed:
+            return .success(TaskCompletion(updated: task, offersUndo: false))
+        }
     }
 }

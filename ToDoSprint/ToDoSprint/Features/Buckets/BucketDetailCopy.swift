@@ -10,4 +10,10 @@ enum BucketDetailCopy {
     static let emptyStateSymbol = "tray"
     /// The "+" toolbar label and the empty-state button.
     static let newTaskTitle = "New task"
+
+    /// O-5 action variant (BT UX 9).
+    static let saveErrorTitle = "Couldn't save"
+    static let saveErrorMessage = "Nothing was changed. Try again."
+    static let alertRetryTitle = "Try Again"
+    static let alertDismissTitle = "OK"
 }

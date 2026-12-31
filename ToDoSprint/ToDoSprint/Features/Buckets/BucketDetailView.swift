@@ -31,6 +31,13 @@ struct BucketDetailView: View {
             .onChange(of: viewModel.state) { _, state in
                 if state == .bucketGone { dismiss() }
             }
+            .addToSprintDialog(taskID: $viewModel.pullInChoice) { taskID, slot in
+                _Concurrency.Task { await viewModel.addToSprint(taskID, slot: slot) }
+            }
+            .modifier(BucketDetailAlert(viewModel: viewModel))
+            .onChange(of: viewModel.announcement) { _, announcement in
+                if let announcement { AccessibilityNotification.Announcement(announcement.text).post() }
+            }
             .task { await viewModel.load() }
     }
 
@@ -55,17 +62,35 @@ struct BucketDetailView: View {
             List {
                 Section {
                     ForEach(rows) { row in
-                        Button {
-                            viewModel.openTask(row.id)
-                        } label: {
-                            TaskRowView(row: row)
-                        }
-                        .tint(.primary)
-                        .accessibilityIdentifier("bucketDetail.row")
+                        BucketDetailTaskRow(row: row, viewModel: viewModel)
                     }
                 }
             }
             .listStyle(.insetGrouped)
+        }
+    }
+}
+
+/// O-5 action variant for the row actions: "Couldn't save" / "Nothing was changed. Try again." with
+/// "Try Again" and "OK"; the row stays as it was (BT UX 4 "Save error").
+private struct BucketDetailAlert: ViewModifier {
+    let viewModel: BucketDetailViewModel
+
+    func body(content: Content) -> some View {
+        content.alert(
+            viewModel.alert?.title ?? "",
+            isPresented: Binding(
+                get: { viewModel.alert != nil },
+                set: { isPresented in if !isPresented { viewModel.dismissAlert() } }
+            ),
+            presenting: viewModel.alert
+        ) { _ in
+            Button(BucketDetailCopy.alertRetryTitle) {
+                _Concurrency.Task { await viewModel.retryAfterAlert() }
+            }
+            Button(BucketDetailCopy.alertDismissTitle, role: .cancel) { viewModel.dismissAlert() }
+        } message: { alert in
+            Text(alert.message)
         }
     }
 }

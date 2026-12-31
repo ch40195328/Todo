@@ -37,8 +37,6 @@ struct TaskRowDisplay: Identifiable, Hashable, Sendable {
 }
 
 /// Pure mapper from a placed task to its row. TSD BT 8.0.
-/// Iteration 2 stub: every context is mapped as `.myBuckets` was in iteration 1, with no badge, no
-/// carried text and no row actions; Track 1 fills the context table (BT TSD 8.0).
 enum TaskRowDisplayMapper {
     /// `.myBuckets` rows are Track 1's (badge, done button, Add to sprint); `.mySprint` and `.picker` rows
     /// are Track 2's (`SprintRowDisplayMapper`). Both start from `baseDisplay`.
@@ -50,10 +48,36 @@ enum TaskRowDisplayMapper {
     ) -> TaskRowDisplay {
         switch context {
         case .myBuckets:
-            return baseDisplay(for: placedTask, today: today, context: context, locale: locale)
+            return myBucketsDisplay(for: placedTask, today: today, locale: locale)
         case .mySprint, .picker:
             return SprintRowDisplayMapper.display(for: placedTask, today: today, context: context, locale: locale)
         }
+    }
+
+    /// BT TSD 8.0 `.myBuckets` column: the sprint badge by placement ("This sprint" / "Next sprint",
+    /// AC-29, AC-37), read last by VoiceOver; Mark done for `.none` and `.thisSprint`, never for
+    /// `.nextSprint` (AC-42); Add to sprint for `.none` only (AC-38). No carried text (SC-D3).
+    static func myBucketsDisplay(for placedTask: PlacedTask, today: CalendarDay, locale: Locale) -> TaskRowDisplay {
+        let base = baseDisplay(for: placedTask, today: today, context: .myBuckets, locale: locale)
+        let badge: String? = switch placedTask.placement {
+        case .thisSprint: "This sprint"
+        case .nextSprint: "Next sprint"
+        case .none, .doneInThisSprint, .completed: nil
+        }
+        return TaskRowDisplay(
+            id: base.id,
+            title: base.title,
+            effortText: base.effortText,
+            deadlineText: base.deadlineText,
+            firmLabel: base.firmLabel,
+            metaText: base.metaText,
+            badgeText: badge,
+            carriedText: nil,
+            canMarkDone: placedTask.placement == .none || placedTask.placement == .thisSprint,
+            canMarkNotDone: false,
+            canAddToSprint: placedTask.placement == .none,
+            accessibilityLabel: badge.map { "\(base.accessibilityLabel) \($0)." } ?? base.accessibilityLabel
+        )
     }
 
     /// The shared row text (AC-26). Not a stub: both tracks build on it.
