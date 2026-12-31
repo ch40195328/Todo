@@ -8,6 +8,26 @@ enum PlanningWindowPolicy {
     /// `.planThisSprint`: the current sprint, `firstDay = today`, slot `.thisSprint`.
     /// `lastDay = plannedSprint.lastDay`; `target = PlanningTarget(mode:, plannedSprintStart:)`.
     static func window(for mode: PlanningEntry, schedule: SprintSchedule, today: CalendarDay) -> PlanningWindow? {
-        fatalError("Iteration 4 stub")
+        guard PlanningEntryPolicy.entry(schedule: schedule, today: today) == mode else { return nil }
+        let plannedSprint: Sprint
+        let firstDay: CalendarDay
+        let slot: SprintSlot
+        switch mode {
+        case .planNextSprint:
+            plannedSprint = SprintWindowPolicy.nextSprint(of: schedule)
+            firstDay = plannedSprint.start
+            slot = .nextSprint
+        case .planThisSprint:
+            plannedSprint = schedule.currentSprint
+            firstDay = today
+            slot = .thisSprint
+        }
+        return PlanningWindow(
+            target: PlanningTarget(mode: mode, plannedSprintStart: plannedSprint.start),
+            plannedSprint: plannedSprint,
+            firstDay: firstDay,
+            lastDay: plannedSprint.lastDay,
+            slot: slot
+        )
     }
 }

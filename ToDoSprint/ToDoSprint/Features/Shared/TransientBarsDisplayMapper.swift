@@ -7,7 +7,8 @@ enum TransientBarsDisplayMapper {
         bars.compactMap { bar in
             guard case .undo(let payload) = bar.kind else { return nil }
             let message = message(for: payload)
-            return (UndoToastDisplay(id: bar.id, message: message, accessibilityAnnouncement: message), restoredText(for: payload))
+            let toast = UndoToastDisplay(id: bar.id, message: message, accessibilityAnnouncement: announcement(for: payload))
+            return (toast, restoredText(for: payload))
         }
     }
 
@@ -47,7 +48,8 @@ enum TransientBarsDisplayMapper {
     }
 
     /// "Deleted “Call bank”"; "Deleted “Work”" / "… and 1 task" / "… and 5 tasks" (open tasks of the
-    /// payload, as in O-4); "Marked done".
+    /// payload, as in O-4); "Marked done"; "Added to next sprint" / "Added to this sprint";
+    /// "Skipped “Tax return”".
     static func message(for payload: UndoPayload) -> String {
         switch payload {
         case .deletedTask(let task):
@@ -61,20 +63,28 @@ enum TransientBarsDisplayMapper {
             }
         case .completedOutsideSprint:
             return "Marked done"
-        case .acceptedSuggestion, .skippedSuggestion:
-            // BT TSD 8.5: "Added to next sprint" / "Added to this sprint"; "Skipped “Tax return”". Track B.
-            fatalError("Iteration 4 stub")
+        case .acceptedSuggestion(_, _, _, let slot):
+            return slot == .nextSprint ? "Added to next sprint" : "Added to this sprint"
+        case .skippedSuggestion(_, let title, _):
+            return "Skipped “\(title)”"
         }
     }
 
-    /// "Restored Call bank" / "Restored Work" (BT UX 9 O-1).
+    /// "Restored Call bank" / "Restored Work" (BT UX 9 O-1); "Tax return, back in suggestions." (PL UX 4.7).
     static func restoredText(for payload: UndoPayload) -> String {
         switch payload {
         case .deletedTask(let task), .completedOutsideSprint(let task): "Restored \(task.title)"
         case .deletedBucket(let bucket, _, _): "Restored \(bucket.name)"
-        case .acceptedSuggestion, .skippedSuggestion:
-            // PL TSD 13 BT 2: "Tax return, back in suggestions." Track B.
-            fatalError("Iteration 4 stub")
+        case .acceptedSuggestion(_, let title, _, _), .skippedSuggestion(_, let title, _): "\(title), back in suggestions."
+        }
+    }
+
+    /// The toast's own announcement; nil for the planning toasts, whose screen posts one combined
+    /// announcement (PL TSD 8.3, BT TSD 8.5).
+    private static func announcement(for payload: UndoPayload) -> String? {
+        switch payload {
+        case .acceptedSuggestion, .skippedSuggestion: nil
+        case .deletedTask, .deletedBucket, .completedOutsideSprint: message(for: payload)
         }
     }
 

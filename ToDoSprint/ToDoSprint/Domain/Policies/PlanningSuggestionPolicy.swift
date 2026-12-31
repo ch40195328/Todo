@@ -6,22 +6,37 @@ enum PlanningSuggestionPolicy {
     /// True only when: open; not expired; no sprint membership; Firm or Soft deadline whose day is in
     /// `window` (last day included); not skipped for `window.plannedSprint.start`; bucket in `bucketIDs`.
     static func isSuggested(_ task: Task, window: PlanningWindow, bucketIDs: Set<BucketID>) -> Bool {
-        fatalError("Iteration 4 stub")
+        guard
+            task.status == .open,
+            task.expiredOn == nil,
+            task.sprintMembership == nil,
+            let day = task.deadline.day,
+            window.contains(day),
+            !task.planningMemory.skipped.contains(window.plannedSprint.start),
+            bucketIDs.contains(task.bucketID)
+        else { return false }
+        return true
     }
 
     /// The suggested tasks with placement `.none` and their bucket name, ordered by
     /// `TaskOrderingPolicy.deadlineOrderFirmFirst` (AC-22). No count limit.
     static func suggestions(tasks: [Task], buckets: [Bucket], window: PlanningWindow) -> [PlacedTask] {
-        fatalError("Iteration 4 stub")
+        let names = Dictionary(buckets.map { ($0.id, $0.name) }, uniquingKeysWith: { first, _ in first })
+        let bucketIDs = Set(names.keys)
+        let suggested = tasks.filter { isSuggested($0, window: window, bucketIDs: bucketIDs) }
+        return TaskOrderingPolicy.deadlineOrderFirmFirst(suggested).compactMap { task in
+            names[task.bucketID].map { PlacedTask(task: task, placement: .none, bucketName: $0) }
+        }
     }
 
     /// Any task has `window.plannedSprint.start` in `skipped` or `accepted` ("All suggestions handled.").
     static func hasHandledSuggestions(tasks: [Task], window: PlanningWindow) -> Bool {
-        fatalError("Iteration 4 stub")
+        let key = window.plannedSprint.start
+        return tasks.contains { $0.planningMemory.skipped.contains(key) || $0.planningMemory.accepted.contains(key) }
     }
 
     /// Any placement other than `.completed` (PL 3.6).
     static func hasAnyTask(placed: [PlacedTask]) -> Bool {
-        fatalError("Iteration 4 stub")
+        placed.contains { $0.placement != .completed }
     }
 }
