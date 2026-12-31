@@ -84,4 +84,14 @@ final class FakeAppLaunchInteractor: AppLaunchInteractor {
     func appDidBecomeActive() async {}
 
     func observeDayChanges() async {}
+
+    // MARK: Card recorder (iteration 4, Track A)
+
+    /// `observeWrapUpCard()` calls; kept out of `calls`, whose exact value older tests check.
+    private(set) var observeWrapUpCardCount = 0
+
+    /// Counted, then returns at once (the real recorder runs until cancelled).
+    func observeWrapUpCard() async {
+        observeWrapUpCardCount += 1
+    }
 }

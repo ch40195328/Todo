@@ -7,6 +7,10 @@ import Synchronization
 /// Iteration 3 (Track A): `replaceSchedule(expected:with:)` is a real compare-and-set (SP TSD 4.3, 9.3):
 /// it writes only when the stored schedule equals `expected`. A test can make it fail, or change the
 /// stored schedule just before the next compare (a write made elsewhere during an evaluation).
+/// Iteration 4 (Track A): the wrap-up card memory (SC TSD 5) is real: `setWrapUpCardMemory` is a plain
+/// set, `replaceWrapUpCardMemory` a compare-and-set, `wrapUpCardMemoryUpdates` emits the current value then
+/// each change with equal values dropped. Each can be made to fail; a user action can be interleaved
+/// right before the recorder's compare.
 final class FakeSprintManager: SprintManager {
     /// One `replaceSchedule` call and whether it wrote.
     struct ScheduleReplacement: Equatable, Sendable {
@@ -25,6 +29,28 @@ final class FakeSprintManager: SprintManager {
         /// Applied to the stored value right before the next compare, then cleared.
         var pendingInterleave: SprintSchedule??
         var continuations: [UUID: AsyncStream<SprintSchedule?>.Continuation] = [:]
+
+        // Wrap-up card memory (iteration 4, Track A).
+        var cardMemory: WrapUpCardMemory?
+        var cardReadError: PersistenceError?
+        var setCardError: PersistenceError?
+        var replaceCardError: PersistenceError?
+        var setCardCalls: [WrapUpCardMemory] = []
+        var cardReplacements: [CardReplacement] = []
+        var pendingCardInterleave: WrapUpCardMemory??
+        var cardSubscribers: [UUID: CardSubscriber] = [:]
+    }
+
+    /// One `replaceWrapUpCardMemory` call and whether it wrote.
+    struct CardReplacement: Equatable, Sendable {
+        let expected: WrapUpCardMemory?
+        let updated: WrapUpCardMemory
+        let written: Bool
+    }
+
+    private struct CardSubscriber {
+        let continuation: AsyncStream<WrapUpCardMemory?>.Continuation
+        var last: WrapUpCardMemory??
     }
 
     private enum StartOutcome {
@@ -36,9 +62,51 @@ final class FakeSprintManager: SprintManager {
     private let state: Mutex<State>
     private let eventLog: FakeEventLog?
 
-    init(schedule: SprintSchedule? = nil, eventLog: FakeEventLog? = nil) {
-        state = Mutex(State(stored: schedule))
+    init(schedule: SprintSchedule? = nil, eventLog: FakeEventLog? = nil, cardMemory: WrapUpCardMemory? = nil) {
+        var initial = State(stored: schedule)
+        initial.cardMemory = cardMemory
+        state = Mutex(initial)
         self.eventLog = eventLog
+    }
+
+    // MARK: Card memory test controls (iteration 4, Track A)
+
+    /// The card memory held now.
+    var storedCardMemory: WrapUpCardMemory? { state.withLock { $0.cardMemory } }
+    /// Every `setWrapUpCardMemory` call (user actions), failed ones included.
+    var setCardMemoryCalls: [WrapUpCardMemory] { state.withLock { $0.setCardCalls } }
+    /// Every `replaceWrapUpCardMemory` call (the recorder), failed and lost ones included.
+    var cardReplacements: [CardReplacement] { state.withLock { $0.cardReplacements } }
+    /// The `replaceWrapUpCardMemory` calls that wrote.
+    var writtenCardReplacements: [CardReplacement] { cardReplacements.filter(\.written) }
+    /// Every card memory write attempt (set or replace).
+    var cardWriteAttemptCount: Int { state.withLock { $0.setCardCalls.count + $0.cardReplacements.count } }
+    var cardMemorySubscriberCount: Int { state.withLock { $0.cardSubscribers.count } }
+
+    func failCardMemoryRead(with error: PersistenceError?) {
+        state.withLock { $0.cardReadError = error }
+    }
+
+    /// `setWrapUpCardMemory` throws this (writing nothing) until set back to nil.
+    func failSetCardMemory(with error: PersistenceError?) {
+        state.withLock { $0.setCardError = error }
+    }
+
+    /// `replaceWrapUpCardMemory` throws this (writing nothing) until set back to nil.
+    func failReplaceCardMemory(with error: PersistenceError?) {
+        state.withLock { $0.replaceCardError = error }
+    }
+
+    /// The next `replaceWrapUpCardMemory` first stores `memory` (as if a user action wrote a moment
+    /// earlier, emitted to subscribers), then compares. Applies once.
+    func interleaveBeforeNextCardReplace(_ memory: WrapUpCardMemory?) {
+        state.withLock { $0.pendingCardInterleave = .some(memory) }
+    }
+
+    /// Simulates a card memory write made elsewhere; emitted to subscribers whose last value differs.
+    func setCardMemory(_ memory: WrapUpCardMemory?) {
+        state.withLock { $0.cardMemory = memory }
+        broadcastCardMemory()
     }
 
     // MARK: Test controls
@@ -147,8 +215,79 @@ final class FakeSprintManager: SprintManager {
         return written
     }
 
+    // MARK: SprintManager card memory (SC TSD 5)
+
+    func wrapUpCardMemory() async throws -> WrapUpCardMemory? {
+        let (error, memory) = state.withLock { ($0.cardReadError, $0.cardMemory) }
+        if let error { throw error }
+        return memory
+    }
+
+    /// The current value, then after every write; equal consecutive values dropped per subscriber.
+    func wrapUpCardMemoryUpdates() -> AsyncStream<WrapUpCardMemory?> {
+        let (stream, continuation) = AsyncStream<WrapUpCardMemory?>.makeStream()
+        let id = UUID()
+        let current = state.withLock { state -> WrapUpCardMemory? in
+            state.cardSubscribers[id] = CardSubscriber(continuation: continuation, last: .some(state.cardMemory))
+            return state.cardMemory
+        }
+        continuation.onTermination = { [weak self] _ in
+            self?.state.withLock { state in state.cardSubscribers[id] = nil }
+        }
+        continuation.yield(current)
+        return stream
+    }
+
+    /// A plain set: latest wins.
+    func setWrapUpCardMemory(_ memory: WrapUpCardMemory) async throws {
+        let error = state.withLock { state -> PersistenceError? in
+            state.setCardCalls.append(memory)
+            if let error = state.setCardError { return error }
+            state.cardMemory = memory
+            return nil
+        }
+        if let error { throw error }
+        broadcastCardMemory()
+    }
+
+    /// Compare-and-set: writes `updated` only when the stored memory equals `expected`.
+    func replaceWrapUpCardMemory(expected: WrapUpCardMemory?, with updated: WrapUpCardMemory) async throws -> Bool {
+        let interleaved = state.withLock { state -> Bool in
+            guard let pending = state.pendingCardInterleave else { return false }
+            state.pendingCardInterleave = nil
+            state.cardMemory = pending
+            return true
+        }
+        if interleaved { broadcastCardMemory() }
+        let (error, written) = state.withLock { state -> (PersistenceError?, Bool) in
+            if let error = state.replaceCardError {
+                state.cardReplacements.append(CardReplacement(expected: expected, updated: updated, written: false))
+                return (error, false)
+            }
+            let matches = state.cardMemory == expected
+            state.cardReplacements.append(CardReplacement(expected: expected, updated: updated, written: matches))
+            if matches { state.cardMemory = updated }
+            return (nil, matches)
+        }
+        if let error { throw error }
+        if written { broadcastCardMemory() }
+        return written
+    }
+
     // MARK: Private
 
+    private func broadcastCardMemory() {
+        let pending = state.withLock { state -> [(AsyncStream<WrapUpCardMemory?>.Continuation, WrapUpCardMemory?)] in
+            var result: [(AsyncStream<WrapUpCardMemory?>.Continuation, WrapUpCardMemory?)] = []
+            let value = state.cardMemory
+            for (id, subscriber) in state.cardSubscribers where subscriber.last != .some(value) {
+                result.append((subscriber.continuation, value))
+                state.cardSubscribers[id]?.last = .some(value)
+            }
+            return result
+        }
+        for (continuation, value) in pending { continuation.yield(value) }
+    }
     private struct Interleave {
         let value: SprintSchedule?
         let continuations: [AsyncStream<SprintSchedule?>.Continuation]
