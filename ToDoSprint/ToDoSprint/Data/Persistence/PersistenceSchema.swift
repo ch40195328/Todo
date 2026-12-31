@@ -9,6 +9,7 @@ enum PersistenceSchema {
             BucketRecord.self,
             BucketCatalogStateRecord.self,
             TaskRecord.self,
+            WrapUpCardRecord.self,
         ])
     }
 }

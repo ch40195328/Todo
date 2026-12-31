@@ -2,7 +2,7 @@ import Foundation
 import os
 import SwiftData
 
-/// The sprint schedule store. Iteration 3 subset of TSD SP 4.3 (no next-length write, no card memory).
+/// The sprint schedule store and the wrap-up card memory. TSD SP 4.3 (no next-length write yet), SC TSD 5.
 protocol SprintManager: Sendable {
     /// Nil until onboarding ends.
     func schedule() async throws -> SprintSchedule?
@@ -14,6 +14,19 @@ protocol SprintManager: Sendable {
     /// schedule equals `expected` and returns true; otherwise writes nothing and returns false.
     /// One save; a failed save rolls back and throws `PersistenceError.saveFailed`.
     func replaceSchedule(expected: SprintSchedule, with updated: SprintSchedule) async throws -> Bool
+
+    // MARK: Wrap-up card memory (SC TSD 4, 5). A failed save rolls back and throws
+    // `PersistenceError.saveFailed`; each write saves once.
+
+    /// Nil when no record exists or its start key is nil. Several records: the latest start wins.
+    func wrapUpCardMemory() async throws -> WrapUpCardMemory?
+    /// The current value, then after every write; equal consecutive values dropped.
+    func wrapUpCardMemoryUpdates() -> AsyncStream<WrapUpCardMemory?>
+    /// User actions ("Not now", closing S-03): a plain set, latest wins.
+    func setWrapUpCardMemory(_ memory: WrapUpCardMemory) async throws
+    /// Compare-and-set for the card recorder (SC TSD 6.4): writes `updated` only when the stored value
+    /// equals `expected` and returns true; otherwise writes nothing and returns false.
+    func replaceWrapUpCardMemory(expected: WrapUpCardMemory?, with updated: WrapUpCardMemory) async throws -> Bool
 }
 
 /// Each call uses its own `ModelContext`, created and used synchronously inside the actor.
@@ -21,6 +34,8 @@ actor SwiftDataSprintManager: SprintManager {
     private let persistence: any PersistenceService
     private let logger = Logger(subsystem: "TodoSprint", category: "SprintManager")
     private var subscribers = StreamSubscribers<SprintSchedule?>()
+    /// Subscribers of `wrapUpCardMemoryUpdates()` (`SwiftDataSprintManager+WrapUpCard.swift`).
+    var wrapUpCardSubscribers = StreamSubscribers<WrapUpCardMemory?>()
 
     init(persistence: any PersistenceService) {
         self.persistence = persistence
@@ -82,7 +97,8 @@ actor SwiftDataSprintManager: SprintManager {
 
     // MARK: - Private
 
-    private func makeContext() throws -> ModelContext {
+    /// Internal so the card memory extension can use it.
+    func makeContext() throws -> ModelContext {
         let context = ModelContext(try persistence.container())
         context.autosaveEnabled = false
         return context
