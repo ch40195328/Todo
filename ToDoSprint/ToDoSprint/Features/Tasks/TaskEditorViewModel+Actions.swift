@@ -12,8 +12,13 @@ extension TaskEditorViewModel {
         case writeFailed
     }
 
-    /// Edit mode only, by placement; empty until the task has loaded.
+    /// Edit mode by placement; expired mode `[.extend, .markDone, .delete]` (EX TSD 8.3). Empty until the
+    /// task has loaded.
     var actions: [EditorActionDisplay] {
+        if isExpiredMode {
+            guard baseline != nil else { return [] }
+            return EditorActionTable.expiredActions().map(display(for:))
+        }
         guard case .edit = mode, let placement else { return [] }
         return EditorActionTable.actions(for: placement).map(display(for:))
     }
@@ -49,13 +54,17 @@ extension TaskEditorViewModel {
 
     private func display(for action: EditorAction) -> EditorActionDisplay {
         let title = Self.title(for: action)
-        // "Delete, Call bank" with the saved title (BT UX 6 accessibility).
+        // "Delete, Call bank" with the saved title (BT UX 6 accessibility); in S-12 every action names
+        // the task: "Extend deadline, Submit expenses" (EX UX 6.5).
         let savedTitle = baseline?.title ?? ""
+        let spokenTitle = action == .extend ? "Extend deadline" : title
+        let namesTask = !savedTitle.isEmpty && (action == .delete || isExpiredMode)
         return EditorActionDisplay(
             action: action,
             title: title,
-            accessibilityLabel: action == .delete && !savedTitle.isEmpty ? "\(title), \(savedTitle)" : title,
-            isDestructive: action == .delete
+            accessibilityLabel: namesTask ? "\(spokenTitle), \(savedTitle)" : spokenTitle,
+            // Neutral Delete in Expired, not red (EX AC-22).
+            isDestructive: action == .delete && !isExpiredMode
         )
     }
 
@@ -65,7 +74,7 @@ extension TaskEditorViewModel {
         case .markNotDone: "Mark not done"
         case .addToSprint: AddToSprintDialogCopy.title
         case .sendBackToBucket: "Send back to bucket"
-        case .extend: fatalError("Iteration 3 stub")
+        case .extend: "Extend…"
         case .delete: "Delete"
         }
     }

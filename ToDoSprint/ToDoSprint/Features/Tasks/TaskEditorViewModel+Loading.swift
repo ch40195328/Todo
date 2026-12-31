@@ -37,11 +37,9 @@ extension TaskEditorViewModel {
         switch mode {
         case .new(let origin):
             _ = try await interactor.createTask(fields.draft, newBucketName: inlineBucketName, origin: origin)
-        case .edit(let taskID):
+        case .edit(let taskID), .expired(let taskID):
+            // In Expired the interactor applies only the title and the effort (EX TSD 5.8).
             _ = try await interactor.updateTask(taskID, with: fields.draft)
-        case .expired:
-            // Title and effort only (EX TSD 5.8); Track B.
-            fatalError("Iteration 3 stub")
         }
     }
 

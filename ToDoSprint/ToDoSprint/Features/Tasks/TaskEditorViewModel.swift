@@ -75,22 +75,20 @@ final class TaskEditorViewModel {
         if case .new = mode { baseline = currentFields }
     }
 
-    /// Follows `newTaskContextUpdates(origin:)` (new) or `taskEditorUpdates(for:)` (edit).
-    /// A nil edit snapshot (task gone) closes the sheet.
+    /// Follows `newTaskContextUpdates(origin:)` (new) or `taskEditorUpdates(for:)` (edit and expired).
+    /// A nil snapshot (task gone) closes the sheet; so does a snapshot that is no longer expired while in
+    /// `.expired` (extended), without O-7 (EX TSD 8.3).
     func load() async {
-        switch mode {
-        case .new(let origin):
+        if case .new(let origin) = mode {
             for await context in interactor.newTaskContextUpdates(origin: origin) {
                 apply(context)
             }
-        case .edit(let taskID):
-            for await snapshot in interactor.taskEditorUpdates(for: taskID) {
-                guard let snapshot else { didClose = true; return }
-                apply(snapshot)
-            }
-        case .expired:
-            // Track B: follow `taskEditorUpdates(for:)`; `isExpired == false` closes without O-7.
-            fatalError("Iteration 3 stub")
+            return
+        }
+        guard let taskID = editedTaskID else { return }
+        for await snapshot in interactor.taskEditorUpdates(for: taskID) {
+            guard let snapshot, !(isExpiredMode && !snapshot.isExpired) else { didClose = true; return }
+            apply(snapshot)
         }
     }
 
@@ -99,25 +97,39 @@ final class TaskEditorViewModel {
     /// The switch in place (BT AC-48, EX AC-48): mode `.edit` -> `.expired`; `title` and `effort` keep the
     /// typed values; `deadlineKind`, `deadlineDay`, `bucketID` reset to the saved values; the deadline
     /// section collapses; no announcement. Called from `apply(_:)` when a snapshot has `isExpired == true`.
+    /// An O-5 or O-7 showing stays. Not a data change (EX AC-47).
     func switchToExpired(with snapshot: TaskEditorSnapshot) {
-        fatalError("Iteration 3 stub")
+        if case .edit(let taskID) = mode { mode = .expired(taskID) }
+        let saved = TaskEditorFields(task: snapshot.placedTask.task)
+        (deadlineKind, deadlineDay, bucketID) = (saved.deadlineKind, saved.deadlineDay, saved.bucketID)
+        var reset = baseline ?? saved
+        (reset.deadlineKind, reset.deadlineDay, reset.bucketID) = (saved.deadlineKind, saved.deadlineDay, saved.bucketID)
+        baseline = reset
+        isDeadlineSectionExpanded = false
+        deadlineMessage = nil
+        expiredTask = snapshot.placedTask
+        overdue = snapshot.overdue
     }
 
     /// `ExtendHost.beforeApply` for the pushed S-11: saves unsaved title and effort edits first; a
     /// `TaskValidationError` sets the inline message and a `PersistenceError` shows O-5, and both are
     /// rethrown so nothing is extended (EX TSD 8.4, 13 item 1).
     func saveBeforeExtend() async throws {
-        fatalError("Iteration 3 stub")
+        pendingCommand = nil
+        guard hasUnsavedChanges else { return }
+        if let error = await attemptPersist() { throw error }
     }
 
     /// "Extend…": pushes S-11 (`isExtendPresented`).
     func openExtend() {
-        fatalError("Iteration 3 stub")
+        guard isExpiredMode else { return }
+        isExtendPresented = true
     }
 
     /// `ExtendHost.finish` for the pushed S-11: closes the S-12 sheet without O-7.
     func extendFinished() {
-        fatalError("Iteration 3 stub")
+        isExtendPresented = false
+        didClose = true
     }
 
     func selectEffort(_ effort: Effort) {
@@ -161,7 +173,7 @@ final class TaskEditorViewModel {
     /// (`saveBeforeAction`); if that fails the action does not run. Then the action applies and the
     /// sheet closes. A write failure shows O-5 "Nothing was changed. Try again."; "Try Again" repeats it.
     func run(_ command: EditorCommand) async {
-        guard case .edit(let taskID) = mode, !isSaving else { return }
+        guard !isNewTask, let taskID = editedTaskID, !isSaving else { return }
         pendingCommand = command
         guard await saveBeforeAction() else { return }
         isSaving = true
@@ -218,15 +230,20 @@ final class TaskEditorViewModel {
 
     // MARK: - Private
 
-    /// Create (new) or update (edit) with the current fields; false with the message or O-5 shown.
+    /// Create (new) or update (edit, expired) with the current fields; false with the message or O-5 shown.
     private func persistFields() async -> Bool {
+        await attemptPersist() == nil
+    }
+
+    /// As `persistFields()`, returning the thrown error (nil on success) for `saveBeforeExtend()`.
+    private func attemptPersist() async -> (any Error)? {
         (titleMessage, deadlineMessage, bucketNameMessage) = (nil, nil, nil)
         isSaving = true
         defer { isSaving = false }
         do {
             let inlineName = isNewBucketNameShown ? newBucketName : nil
             try await Self.submit(currentFields, inlineBucketName: inlineName, mode: mode, to: interactor)
-            return true
+            return nil
         } catch {
             switch Self.saveFailure(for: error) {
             case .validation(let messages): show(messages)
@@ -234,7 +251,7 @@ final class TaskEditorViewModel {
             case .taskGone: didClose = true
             case .writeFailed: alert = SaveErrorAlert(title: saveErrorTitle, message: saveErrorMessage)
             }
-            return false
+            return error
         }
     }
 
@@ -255,17 +272,26 @@ final class TaskEditorViewModel {
         isNewBucketNameShown = needsInlineBucket
     }
 
-    /// Edit mode: the fields load once from the saved task; later snapshots refresh only the
-    /// calendar limit and the bucket names, so typed values are never overwritten.
+    /// Edit and expired modes: the fields load once from the saved task; later snapshots refresh only the
+    /// calendar limit, the bucket names and the expired rows, so typed values are never overwritten. An
+    /// expired snapshot in `.edit` switches in place (BT AC-48, EX AC-48).
     private func apply(_ snapshot: TaskEditorSnapshot) {
         calendarLowerBound = snapshot.today
         bucketOptions = Self.bucketOptions(for: snapshot.buckets)
         if placement != snapshot.placedTask.placement { placement = snapshot.placedTask.placement }
-        guard baseline == nil else { return }
-        let saved = TaskEditorFields(task: snapshot.placedTask.task)
-        (title, effort, deadlineKind) = (saved.title, saved.effort, saved.deadlineKind)
-        (deadlineDay, bucketID) = (saved.deadlineDay, saved.bucketID)
-        baseline = saved
+        if baseline == nil {
+            let saved = TaskEditorFields(task: snapshot.placedTask.task)
+            (title, effort, deadlineKind) = (saved.title, saved.effort, saved.deadlineKind)
+            (deadlineDay, bucketID) = (saved.deadlineDay, saved.bucketID)
+            baseline = saved
+        }
+        guard snapshot.isExpired else { return }
+        if isExpiredMode {
+            if expiredTask != snapshot.placedTask { expiredTask = snapshot.placedTask }
+            if overdue != snapshot.overdue { overdue = snapshot.overdue }
+        } else {
+            switchToExpired(with: snapshot)
+        }
     }
 
     /// A missing date also opens the deadline section on the calendar (AC-9).
