@@ -3,7 +3,9 @@ import Observation
 
 /// S-05 Task editor, new and edit, from My Buckets. TSD BT 8.4, iteration 1 subset (no edit-mode
 /// actions, no expired variant, no offer). Computed display text is in `TaskEditorViewModel+Display`,
-/// error wording in `+Messages`, fixed copy in `+Copy`.
+/// error wording in `TaskEditorMessages`, fixed copy in `+Copy`, the pure load and save steps in
+/// `+Loading`. Every write to the `private(set)` state stays in this file (Swift scopes `private(set)`
+/// to the file).
 @MainActor
 @Observable
 final class TaskEditorViewModel {
@@ -44,6 +46,8 @@ final class TaskEditorViewModel {
     private(set) var alert: SaveErrorAlert? = nil
     /// Set when the sheet should close.
     private(set) var didClose = false
+    /// Posted by the View as the sheet closes after a save: "Call bank, moved to Home" (BT UX 4).
+    private(set) var closeAnnouncement: String? = nil
 
     /// The values the editor opened with (defaults in new mode, the saved task in edit mode);
     /// nil in edit mode until the task has loaded. Drives `hasUnsavedChanges`.
@@ -57,9 +61,7 @@ final class TaskEditorViewModel {
         self.interactor = interactor
         self.mode = mode
         self.locale = locale
-        if case .new = mode {
-            baseline = currentFields
-        }
+        if case .new = mode { baseline = currentFields }
     }
 
     /// Follows `newTaskContextUpdates(origin:)` (new) or `taskEditorUpdates(for:)` (edit).
@@ -72,10 +74,7 @@ final class TaskEditorViewModel {
             }
         case .edit(let taskID):
             for await snapshot in interactor.taskEditorUpdates(for: taskID) {
-                guard let snapshot else {
-                    didClose = true
-                    return
-                }
+                guard let snapshot else { didClose = true; return }
                 apply(snapshot)
             }
         }
@@ -88,9 +87,7 @@ final class TaskEditorViewModel {
     /// `.someday` clears `deadlineDay` (AC-10, AC-11).
     func selectDeadlineKind(_ kind: DeadlineKind) {
         deadlineKind = kind
-        if kind == .someday {
-            deadlineDay = nil
-        }
+        if kind == .someday { deadlineDay = nil }
         deadlineMessage = nil
     }
 
@@ -114,22 +111,21 @@ final class TaskEditorViewModel {
     /// "Save" or the return key: create (new) or update (edit); closes on success.
     func save() async {
         guard !isSaving else { return }
-        titleMessage = nil
-        deadlineMessage = nil
-        bucketNameMessage = nil
+        (titleMessage, deadlineMessage, bucketNameMessage) = (nil, nil, nil)
         isSaving = true
         defer { isSaving = false }
         do {
-            try await submit()
-            didClose = true
-        } catch let error as TaskValidationError {
-            show(error)
-        } catch let error as BucketNameError {
-            bucketNameMessage = Self.message(for: error)
-        } catch TaskActionError.taskNotFound {
+            let inlineName = isNewBucketNameShown ? newBucketName : nil
+            try await Self.submit(currentFields, inlineBucketName: inlineName, mode: mode, to: interactor)
+            closeAnnouncement = movedAnnouncement
             didClose = true
         } catch {
-            alert = SaveErrorAlert(title: saveErrorTitle, message: saveErrorMessage)
+            switch Self.saveFailure(for: error) {
+            case .validation(let messages): show(messages)
+            case .bucketName(let message): bucketNameMessage = message
+            case .taskGone: didClose = true
+            case .writeFailed: alert = SaveErrorAlert(title: saveErrorTitle, message: saveErrorMessage)
+            }
         }
     }
 
@@ -169,12 +165,11 @@ final class TaskEditorViewModel {
     /// New mode: the calendar limit follows today; the default bucket fills an empty or vanished choice.
     private func apply(_ context: NewTaskContext) {
         calendarLowerBound = context.today
-        bucketOptions = context.buckets.map { BucketOption(id: $0.id, name: $0.name) }
-        let isChoiceValid = bucketID.map { id in context.buckets.contains { $0.id == id } } ?? false
-        if !isChoiceValid {
-            let wasUntouched = baseline?.bucketID == bucketID
-            bucketID = context.defaultBucketID
-            if wasUntouched { baseline?.bucketID = bucketID }
+        bucketOptions = Self.bucketOptions(for: context.buckets)
+        let nextBucketID = Self.bucketID(keeping: bucketID, in: context)
+        if nextBucketID != bucketID {
+            if baseline?.bucketID == bucketID { baseline?.bucketID = nextBucketID }
+            bucketID = nextBucketID
         }
         let needsInlineBucket = context.defaultBucketID == nil
         if needsInlineBucket, !isNewBucketNameShown {
@@ -188,35 +183,18 @@ final class TaskEditorViewModel {
     /// calendar limit and the bucket names, so typed values are never overwritten.
     private func apply(_ snapshot: TaskEditorSnapshot) {
         calendarLowerBound = snapshot.today
-        bucketOptions = snapshot.buckets.map { BucketOption(id: $0.id, name: $0.name) }
+        bucketOptions = Self.bucketOptions(for: snapshot.buckets)
         guard baseline == nil else { return }
         let saved = TaskEditorFields(task: snapshot.placedTask.task)
-        title = saved.title
-        effort = saved.effort
-        deadlineKind = saved.deadlineKind
-        deadlineDay = saved.deadlineDay
-        bucketID = saved.bucketID
+        (title, effort, deadlineKind) = (saved.title, saved.effort, saved.deadlineKind)
+        (deadlineDay, bucketID) = (saved.deadlineDay, saved.bucketID)
         baseline = saved
     }
 
-    private func submit() async throws {
-        let draft = currentFields.draft
-        switch mode {
-        case .new(let origin):
-            let inlineName = isNewBucketNameShown ? newBucketName : nil
-            _ = try await interactor.createTask(draft, newBucketName: inlineName, origin: origin)
-        case .edit(let taskID):
-            _ = try await interactor.updateTask(taskID, with: draft)
-        }
-    }
-
     /// A missing date also opens the deadline section on the calendar (AC-9).
-    private func show(_ error: TaskValidationError) {
-        let messages = TaskEditorMessages(error)
+    private func show(_ messages: TaskEditorMessages) {
         titleMessage = messages.title
         deadlineMessage = messages.deadline
-        if messages.deadline != nil {
-            isDeadlineSectionExpanded = true
-        }
+        if messages.deadline != nil { isDeadlineSectionExpanded = true }
     }
 }

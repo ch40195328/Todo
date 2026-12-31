@@ -9,7 +9,7 @@ final class BucketDetailViewModelTests: XCTestCase {
     private typealias F = TasksFixtures
 
     private func snapshot(_ bucket: Bucket, _ tasks: [ToDoSprint.Task]) -> BucketDetailSnapshot {
-        BucketDetailSnapshot(bucket: bucket, tasks: tasks.map { PlacedTask(task: $0, bucketName: bucket.name) })
+        BucketDetailSnapshot(bucket: bucket, tasks: tasks.map { PlacedTask(task: $0, bucketName: bucket.name) }, today: F.today)
     }
 
     private func makeLoaded(

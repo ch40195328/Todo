@@ -41,6 +41,7 @@ struct BucketListContentView: View {
         }
         .swipeActions(edge: .leading, allowsFullSwipe: false) {
             Button("Rename") { viewModel.rename(row.id) }
+                .tint(.accentColor)
         }
         .swipeActions(edge: .trailing, allowsFullSwipe: false) {
             // Not the destructive role: the row must stay until O-4 is confirmed.

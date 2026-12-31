@@ -42,7 +42,7 @@ final class CoreInteractorBucketDetailTests: XCTestCase {
 
         let first = await recorder.waitForValues(1).first
 
-        XCTAssertEqual(first, .some(BucketDetailSnapshot(bucket: F.inbox, tasks: [])))
+        XCTAssertEqual(first, .some(BucketDetailSnapshot(bucket: F.inbox, tasks: [], today: F.today)))
     }
 
     func test_BT_AC25_bucketDetail_onlyThisBucket_orderedByDeadlineThenCreation_withBucketName() async {
@@ -64,7 +64,7 @@ final class CoreInteractorBucketDetailTests: XCTestCase {
         let first = await recorder.waitForValues(1).first
 
         XCTAssertEqual(first, .some(BucketDetailSnapshot(bucket: F.work,
-                                                         tasks: placed([soft10, firm10, soft16, someday], in: F.work))))
+                                                         tasks: placed([soft10, firm10, soft16, someday], in: F.work), today: F.today)))
     }
 
     func test_BT_AC25_bucketDetail_newTask_appearsAtItsOrderedPosition() async throws {
@@ -163,6 +163,6 @@ final class CoreInteractorBucketDetailTests: XCTestCase {
         try await graph.tasks.delete([F.callBank.id])
         let values = await recorder.waitForValues(2)
 
-        XCTAssertEqual(values.last, .some(BucketDetailSnapshot(bucket: F.work, tasks: [])))
+        XCTAssertEqual(values.last, .some(BucketDetailSnapshot(bucket: F.work, tasks: [], today: F.today)))
     }
 }

@@ -40,7 +40,8 @@ struct BucketListView: View {
             presenting: viewModel.deletionPrompt
         ) { prompt in
             Button(prompt.confirmTitle, role: .destructive) {
-                _Concurrency.Task { await viewModel.confirmDelete() }
+                let bucketID = prompt.bucketID
+                _Concurrency.Task { await viewModel.confirmDelete(bucketID) }
             }
             Button("Cancel", role: .cancel) { viewModel.cancelDelete() }
         } message: { prompt in
@@ -106,13 +107,13 @@ struct BucketListView: View {
         }
     }
 
-    /// Cleared after the current update, so a tapped "Delete Bucket" runs `confirmDelete()` first.
+    /// Dismissal clears the prompt. "Delete Bucket" carries the presented bucket id, so the order in
+    /// which SwiftUI runs this setter and the button action does not matter.
     private var deletionIsPresented: Binding<Bool> {
         Binding(
             get: { viewModel.deletionPrompt != nil },
             set: { isPresented in
-                guard !isPresented else { return }
-                _Concurrency.Task { viewModel.cancelDelete() }
+                if !isPresented { viewModel.cancelDelete() }
             }
         )
     }

@@ -22,6 +22,8 @@ struct BucketDetailSnapshot: Hashable, Sendable {
     let bucket: Bucket
     /// Open tasks, ordered by `TaskOrderingPolicy.bucketOrder`.
     let tasks: [PlacedTask]
+    /// From `DayManager.dayUpdates()`; the rows are worded against it (SP TSD 5.3).
+    let today: CalendarDay
 }
 
 /// O-4 counts. Iteration 1: no expired or Done-section counts yet.

@@ -66,10 +66,8 @@ final class BucketDetailViewModel {
         if snapshot.tasks.isEmpty {
             next = .empty(BucketDetailCopy.emptyState(bucketName: name))
         } else {
-            // The snapshot carries no day yet and the row mapper does not use it in iteration 1.
-            let today = CalendarDay(date: Date(), calendar: .autoupdatingCurrent)
             next = .tasks(snapshot.tasks.map {
-                TaskRowDisplayMapper.display(for: $0, today: today, context: .myBuckets, locale: locale)
+                TaskRowDisplayMapper.display(for: $0, today: snapshot.today, context: .myBuckets, locale: locale)
             })
         }
         if state != next { state = next }
