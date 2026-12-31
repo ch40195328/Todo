@@ -35,4 +35,40 @@ extension CoreInteractor {
     func showSprintOffer(taskID: TaskID, deadlineDay: CalendarDay, context: SprintOfferContext) async {
         await showTransientBar(.sprintOffer(taskID: taskID, deadlineDay: deadlineDay, context: context))
     }
+
+    // MARK: - After a save in the task editor (BT TSD 5.3 "Create task" step 6, "Update task" step 4)
+
+    /// `SprintOfferPolicy` for `task` as it will be saved: placed against the current sprint, with its
+    /// previous deadline (nil for a new task) and its offer memory. Throws `PersistenceError`.
+    func sprintOfferDecision(
+        for task: Task,
+        previousDeadline: Deadline?,
+        origin: TaskEditorOrigin?
+    ) async throws -> SprintOfferDecision {
+        let currentSprint = try await sprintManager.schedule()?.currentSprint
+        return SprintOfferPolicy.decide(
+            previousDeadline: previousDeadline,
+            newDeadline: task.deadline,
+            placement: SprintPlacementPolicy.placement(of: task, currentSprint: currentSprint),
+            origin: origin,
+            currentSprint: currentSprint,
+            today: dayManager.today(),
+            ignoredDays: task.ignoredSprintOfferDays
+        )
+    }
+
+    /// The offered day goes into `ignoredSprintOfferDays` in the same write that raises the offer, so an
+    /// ignored offer is never repeated for that day (AC-44) and survives the app being killed (BT TSD 6.6).
+    nonisolated static func recordingOffer(_ decision: SprintOfferDecision, in task: Task) -> Task {
+        guard case .offer(let day) = decision else { return task }
+        var recorded = task
+        recorded.ignoredSprintOfferDays.insert(day)
+        return recorded
+    }
+
+    /// Shows O-2 after the save's `recordDataChange()` when the decision offers.
+    func raiseSprintOffer(_ decision: SprintOfferDecision, for taskID: TaskID) async {
+        guard case .offer(let day) = decision else { return }
+        await showSprintOffer(taskID: taskID, deadlineDay: day, context: .taskEditor)
+    }
 }
