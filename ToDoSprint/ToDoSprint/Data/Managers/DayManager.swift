@@ -31,6 +31,7 @@ final class DefaultDayManager: DayManager {
     private let clock: any ClockService
     private let timeChangeService: any TimeChangeService
     private let state = Mutex(State())
+    private let issues = EvaluationIssueStore()
 
     /// `timeChangeService` defaults to the system one so iteration 0 call sites keep compiling;
     /// `AppComposer` passes it explicitly.
@@ -70,11 +71,11 @@ final class DefaultDayManager: DayManager {
     }
 
     func setEvaluationIssue(_ issue: DayEvaluationIssue?) async {
-        fatalError("Iteration 3 stub")
+        issues.set(issue)
     }
 
     func evaluationIssueUpdates() -> AsyncStream<DayEvaluationIssue?> {
-        fatalError("Iteration 3 stub")
+        issues.updates()
     }
 
     // MARK: - Triggers
