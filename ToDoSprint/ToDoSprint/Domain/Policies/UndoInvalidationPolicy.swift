@@ -17,6 +17,9 @@ enum UndoInvalidationPolicy {
                 return false
             case .sprintOffer(let taskID, _, _):
                 return deletedTaskIDs.contains(taskID)
+            case .extendConfirmation:
+                // BT TSD 6.11: extend confirmations are never ended by a bucket deletion.
+                return false
             }
         }
         .map(\.id)

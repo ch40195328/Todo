@@ -4,8 +4,8 @@ struct TaskID: Hashable, Sendable {
     let rawValue: UUID
 }
 
-/// One task in one bucket. TSD BT 2, iteration 2 subset: `expiredOn` and the planning memory are
-/// added by later iterations (defaulted, a shared change).
+/// One task in one bucket. TSD BT 2, iteration 3 subset: the planning memory is added by a later
+/// iteration (defaulted, a shared change).
 /// Shadows `_Concurrency.Task` inside the module; concurrency code writes `_Concurrency.Task`.
 struct Task: Identifiable, Hashable, Sendable {
     let id: TaskID
@@ -17,6 +17,9 @@ struct Task: Identifiable, Hashable, Sendable {
     var status: TaskStatus
     /// SP TSD; nil means in no sprint.
     var sprintMembership: SprintMembership?
+    /// EX TSD 2: the deadline day that passed. `status == .open && expiredOn != nil` is "in Expired"
+    /// (`ExpiryPolicy.isInExpired`). Set only by `ExpiryPolicy.expire`, cleared only by `ExpiryPolicy.extend`.
+    var expiredOn: CalendarDay?
     /// "Add to this sprint?" memory (BT TSD 6.6).
     var ignoredSprintOfferDays: Set<CalendarDay>
     let createdAt: Date
@@ -32,6 +35,7 @@ struct Task: Identifiable, Hashable, Sendable {
         bucketID: BucketID,
         status: TaskStatus = .open,
         sprintMembership: SprintMembership? = nil,
+        expiredOn: CalendarDay? = nil,
         ignoredSprintOfferDays: Set<CalendarDay> = [],
         createdAt: Date
     ) {
@@ -42,6 +46,7 @@ struct Task: Identifiable, Hashable, Sendable {
         self.bucketID = bucketID
         self.status = status
         self.sprintMembership = sprintMembership
+        self.expiredOn = expiredOn
         self.ignoredSprintOfferDays = ignoredSprintOfferDays
         self.createdAt = createdAt
     }

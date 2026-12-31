@@ -9,10 +9,29 @@ struct NewTaskContext: Hashable, Sendable {
     let defaultBucketID: BucketID?
 }
 
-/// What an edit-mode editor needs. TSD BT 2, iteration 1 subset (no expiry fields).
+/// What an edit-mode (and expired-variant) editor needs. TSD BT 2.
 struct TaskEditorSnapshot: Hashable, Sendable {
     let today: CalendarDay
     let placedTask: PlacedTask
+    /// `ExpiryPolicy.isInExpired` (EX TSD 6.3).
+    let isExpired: Bool
+    /// Non-nil exactly when `isExpired` (EX TSD 5.8).
+    let overdue: OverdueAge?
     /// Creation order.
     let buckets: [Bucket]
+
+    /// `isExpired` and `overdue` default to "not expired", so the iteration 1 and 2 call sites compile.
+    init(
+        today: CalendarDay,
+        placedTask: PlacedTask,
+        isExpired: Bool = false,
+        overdue: OverdueAge? = nil,
+        buckets: [Bucket]
+    ) {
+        self.today = today
+        self.placedTask = placedTask
+        self.isExpired = isExpired
+        self.overdue = overdue
+        self.buckets = buckets
+    }
 }

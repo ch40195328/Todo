@@ -52,10 +52,12 @@ enum TransientBarsDisplayMapper {
         }
     }
 
-    /// Editor form: "Due Thu 10 Jan, inside this sprint." (the Extend form comes with Expired).
+    /// Editor form: "Due Thu 10 Jan, inside this sprint."; Extend form: "Back in Work, due Thu 10 Jan,
+    /// inside this sprint." (BT TSD 8.5; EX UX 7.2). The Extend form is Track B's (iteration 3 stub).
     private static func offerMessage(day: String, context: SprintOfferContext) -> String {
         switch context {
         case .taskEditor: "Due \(day), inside this sprint."
+        case .extend: fatalError("Iteration 3 stub")
         }
     }
 }
