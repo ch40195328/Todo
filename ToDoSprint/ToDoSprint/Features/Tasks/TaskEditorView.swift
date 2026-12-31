@@ -7,11 +7,14 @@ struct TaskEditorView: View {
     @State private var viewModel: TaskEditorViewModel
     @FocusState private var focusedField: Field?
     @Environment(\.dismiss) private var dismiss
+    /// S-11 pushed inside S-12 (EX TSD 7.1); runs inside `body` and must not do real work.
+    private let extendBuilder: @MainActor (TaskID, ExtendHost) -> AnyView
 
     private enum Field: Hashable { case title, newBucketName }
 
-    init(viewModel: TaskEditorViewModel) {
+    init(viewModel: TaskEditorViewModel, extendBuilder: @escaping @MainActor (TaskID, ExtendHost) -> AnyView) {
         _viewModel = State(initialValue: viewModel)
+        self.extendBuilder = extendBuilder
     }
 
     var body: some View {

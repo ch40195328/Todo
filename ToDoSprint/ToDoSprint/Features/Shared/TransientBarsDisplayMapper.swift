@@ -26,6 +26,11 @@ enum TransientBarsDisplayMapper {
         return nil
     }
 
+    /// The newest O-6 bar: "Back in Work, due Wed 16 Jan." / "Back in Work, no deadline." Track B.
+    static func confirmation(from bars: [TransientBar], locale: Locale) -> ExtendConfirmationDisplay? {
+        fatalError("Iteration 3 stub")
+    }
+
     /// "Deleted “Call bank”"; "Deleted “Work”" / "… and 1 task" / "… and 5 tasks" (open tasks of the
     /// payload, as in O-4); "Marked done".
     static func message(for payload: UndoPayload) -> String {
@@ -52,10 +57,12 @@ enum TransientBarsDisplayMapper {
         }
     }
 
-    /// Editor form: "Due Thu 10 Jan, inside this sprint." (the Extend form comes with Expired).
+    /// Editor form: "Due Thu 10 Jan, inside this sprint."; Extend form: "Back in Work, due Thu 10 Jan,
+    /// inside this sprint." (BT TSD 8.5; EX UX 7.2). The Extend form is Track B's (iteration 3 stub).
     private static func offerMessage(day: String, context: SprintOfferContext) -> String {
         switch context {
         case .taskEditor: "Due \(day), inside this sprint."
+        case .extend: fatalError("Iteration 3 stub")
         }
     }
 }

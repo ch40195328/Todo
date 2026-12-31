@@ -21,8 +21,7 @@ enum TaskValidationIssue: Hashable, Sendable {
     case bucketRequired
 }
 
-/// TSD BT 9.1 and SP TSD 9.1, iteration 2 subset (`expiredCannotBePulled` comes with Expired).
-/// The guard cases are silent in the UI (SP TSD 9.2). `PersistenceError` stays in Snapshots.swift.
+/// TSD BT 9.1 and SP TSD 9.1. The guard cases are silent in the UI (SP TSD 9.2). `PersistenceError` stays in Snapshots.swift.
 enum TaskActionError: Error, Equatable, Sendable {
     case taskNotFound
     case bucketNotFound
@@ -32,6 +31,8 @@ enum TaskActionError: Error, Equatable, Sendable {
     case noActiveSprint
     /// SP 6.3 pull: the task is done (AC-17).
     case doneCannotBePulled
+    /// SP 6.3 pull: the task is in Expired (SP AC-37, EX AC-30).
+    case expiredCannotBePulled
     /// SP 6.3 pull: the task is already in the other slot (AC-44).
     case alreadyInSprint
     /// SP 6.3 send back: the task is not in This sprint or Next sprint (AC-25, AC-65).

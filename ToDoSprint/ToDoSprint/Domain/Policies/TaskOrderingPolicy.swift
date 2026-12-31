@@ -1,10 +1,16 @@
 import Foundation
 
-/// List order of tasks (AC-25). Pure. TSD BT 6.5 (iteration 1: `bucketOrder` only).
+/// List order of tasks (AC-25). Pure. TSD BT 6.5.
 enum TaskOrderingPolicy {
     /// Deadline day ascending; Someday last; ties by `createdAt` ascending, then by `id`.
     static func bucketOrder(_ tasks: [Task]) -> [Task] {
         tasks.sorted(by: isOrderedBefore)
+    }
+
+    /// BT TSD 6.5 (SC TSD 13.1; EX AC-29): deadline day ascending (most overdue first), Someday last,
+    /// Firm before Soft on the same day, then `createdAt` ascending, then `id`.
+    static func deadlineOrderFirmFirst(_ tasks: [Task]) -> [Task] {
+        fatalError("Iteration 3 stub")
     }
 
     private static func isOrderedBefore(_ lhs: Task, _ rhs: Task) -> Bool {

@@ -13,6 +13,8 @@ final class TransientBarsViewModel {
     /// "2 more" expands on tap.
     private(set) var isStackExpanded = false
     private(set) var offer: SprintOfferDisplay? = nil
+    /// O-6 (EX TSD 8.5). Stub step: declared, not yet set by `apply` (Track B).
+    private(set) var confirmation: ExtendConfirmationDisplay? = nil
     /// A tapped Undo or Add is disabled until its call returns.
     private(set) var inFlight: Set<TransientBarID> = []
     /// O-5 action variant; "Try Again" repeats the call.

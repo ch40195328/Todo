@@ -2,7 +2,7 @@ import Foundation
 import os
 import SwiftData
 
-/// The sprint schedule store. Iteration 0 subset of TSD SP 4.3.
+/// The sprint schedule store. Iteration 3 subset of TSD SP 4.3 (no next-length write, no card memory).
 protocol SprintManager: Sendable {
     /// Nil until onboarding ends.
     func schedule() async throws -> SprintSchedule?
@@ -10,6 +10,10 @@ protocol SprintManager: Sendable {
     func scheduleUpdates() -> AsyncStream<SprintSchedule?>
     /// Inserts only if none exists; otherwise returns the stored one. Throws `PersistenceError`.
     func startFirstSprint(_ schedule: SprintSchedule) async throws -> SprintSchedule
+    /// Compare-and-set for the day evaluation (SP TSD 4.3, 9.3): writes `updated` only when the stored
+    /// schedule equals `expected` and returns true; otherwise writes nothing and returns false.
+    /// One save; a failed save rolls back and throws `PersistenceError.saveFailed`.
+    func replaceSchedule(expected: SprintSchedule, with updated: SprintSchedule) async throws -> Bool
 }
 
 /// Each call uses its own `ModelContext`, created and used synchronously inside the actor.
@@ -55,6 +59,10 @@ actor SwiftDataSprintManager: SprintManager {
         }
         subscribers.send(schedule)
         return schedule
+    }
+
+    func replaceSchedule(expected: SprintSchedule, with updated: SprintSchedule) async throws -> Bool {
+        fatalError("Iteration 3 stub")
     }
 
     // MARK: - Private

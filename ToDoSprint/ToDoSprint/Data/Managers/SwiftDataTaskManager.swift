@@ -72,6 +72,11 @@ actor SwiftDataTaskManager: TaskManager {
         try save(context)
     }
 
+    /// SP TSD 4.4: one save for the replacements whose stored task equals `expected`; returns the skipped IDs.
+    func replaceIfUnchanged(_ replacements: [TaskReplacement]) async throws -> Set<TaskID> {
+        fatalError("Iteration 3 stub")
+    }
+
     /// One save; upsert with the same ids and createdAt; idempotent.
     func restore(_ tasks: [Task]) async throws {
         guard !tasks.isEmpty else { return }
