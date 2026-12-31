@@ -1,7 +1,7 @@
 import Foundation
 import Synchronization
 
-/// Today's date and its changes. TSD SP 4.2, iteration 1 subset (no evaluation issue yet).
+/// Today's date and its changes, and the in-memory day-evaluation issue. TSD SP 4.2.
 /// Triggers that re-read the clock: a sleep to the next local midnight plus one second (AC-55),
 /// any `TimeChangeService` event (AC-42), and `appDidBecomeActive()` (AC-54). Calls no Manager.
 protocol DayManager: Sendable {
@@ -12,6 +12,10 @@ protocol DayManager: Sendable {
     func dayUpdates() -> AsyncStream<CalendarDay>
     /// Re-reads the clock; emits on `dayUpdates()` if the day changed.
     func appDidBecomeActive() async
+    /// EX TSD 4; in memory only. Nil clears it.
+    func setEvaluationIssue(_ issue: DayEvaluationIssue?) async
+    /// The current value, then on change; equal consecutive values dropped. One continuation per call.
+    func evaluationIssueUpdates() -> AsyncStream<DayEvaluationIssue?>
 }
 
 /// The midnight timer and the time-change listener run only while `dayUpdates()` has subscribers,
@@ -63,6 +67,14 @@ final class DefaultDayManager: DayManager {
     func appDidBecomeActive() async {
         rereadDay()
         rearmMidnightTimer()
+    }
+
+    func setEvaluationIssue(_ issue: DayEvaluationIssue?) async {
+        fatalError("Iteration 3 stub")
+    }
+
+    func evaluationIssueUpdates() -> AsyncStream<DayEvaluationIssue?> {
+        fatalError("Iteration 3 stub")
     }
 
     // MARK: - Triggers
