@@ -11,6 +11,7 @@ extension CoreInteractor {
         guard let bar = await transientBarManager.bar(barID),
               case .sprintOffer(let taskID, let deadlineDay, _) = bar.kind
         else { throw UndoError.noLongerAvailable }
+        try await ensureDayEvaluated()
         guard let schedule = try await sprintManager.schedule(),
               let task = try await taskManager.task(taskID)
         else {
