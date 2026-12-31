@@ -5,9 +5,10 @@ extension CoreInteractor: BucketDetailInteractor {
     /// bucket or task change; nil when the bucket no longer exists. TSD BT 5.1.
     /// Iteration 1: every stored task is open and none is in Expired, so no status filter applies yet.
     func bucketDetailUpdates(for bucketID: BucketID) -> AsyncStream<BucketDetailSnapshot?> {
-        let sources = TaskSnapshotStreams.combineLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates())
-        return TaskSnapshotStreams.mapDistinct(sources) { buckets, tasks in
-            guard let bucket = buckets.first(where: { $0.id == bucketID }) else { return nil }
+        let sources = Self.mergeLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates())
+        // `.some(nil)` emits "the bucket is gone"; see `compactMapDistinct`.
+        return sources.compactMapDistinct { (buckets, tasks) -> BucketDetailSnapshot?? in
+            guard let bucket = buckets.first(where: { $0.id == bucketID }) else { return .some(nil) }
             let ordered = TaskOrderingPolicy.bucketOrder(tasks.filter { $0.bucketID == bucketID })
             return BucketDetailSnapshot(
                 bucket: bucket,

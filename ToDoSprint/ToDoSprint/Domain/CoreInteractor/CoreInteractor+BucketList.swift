@@ -4,7 +4,7 @@ extension CoreInteractor: BucketListInteractor {
     /// Buckets in creation order, each with its task count (APP-FLOW S-07), on every bucket or task change.
     /// Iteration 1: tasks have no status or expiry yet, so every task of a bucket counts as open.
     func bucketListUpdates() -> AsyncStream<BucketListSnapshot> {
-        combineLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates()).compactMapDistinct { pair in
+        Self.mergeLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates()).compactMapDistinct { pair in
             let (buckets, tasks) = pair
             let counts = Dictionary(grouping: tasks, by: \.bucketID).mapValues(\.count)
             return BucketListSnapshot(buckets: buckets.map { bucket in

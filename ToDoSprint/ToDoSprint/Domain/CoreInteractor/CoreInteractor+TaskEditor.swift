@@ -5,8 +5,8 @@ extension CoreInteractor: TaskEditorInteractor {
     /// re-emitted on a bucket or day change. TSD BT 5.1.
     func newTaskContextUpdates(origin: TaskEditorOrigin) -> AsyncStream<NewTaskContext> {
         let bucketManager = self.bucketManager
-        let sources = TaskSnapshotStreams.combineLatest(bucketManager.bucketUpdates(), dayManager.dayUpdates())
-        return TaskSnapshotStreams.mapDistinct(sources) { buckets, today in
+        let sources = Self.mergeLatest(bucketManager.bucketUpdates(), dayManager.dayUpdates())
+        return sources.compactMapDistinct { buckets, today in
             let lastUsed = try? await bucketManager.lastUsedBucketID()
             return NewTaskContext(
                 today: today,
@@ -22,14 +22,15 @@ extension CoreInteractor: TaskEditorInteractor {
 
     /// The saved task with its bucket name; nil when the task (or its bucket) no longer exists.
     func taskEditorUpdates(for taskID: TaskID) -> AsyncStream<TaskEditorSnapshot?> {
-        let catalog = TaskSnapshotStreams.combineLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates())
-        let sources = TaskSnapshotStreams.combineLatest(catalog, dayManager.dayUpdates())
-        return TaskSnapshotStreams.mapDistinct(sources) { catalog, today in
+        let catalog = Self.mergeLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates())
+        let sources = Self.mergeLatest(catalog, dayManager.dayUpdates())
+        // `.some(nil)` emits "the task is gone"; see `compactMapDistinct`.
+        return sources.compactMapDistinct { (catalog, today) -> TaskEditorSnapshot?? in
             let (buckets, tasks) = catalog
             guard
                 let task = tasks.first(where: { $0.id == taskID }),
                 let bucket = buckets.first(where: { $0.id == task.bucketID })
-            else { return nil }
+            else { return .some(nil) }
             return TaskEditorSnapshot(
                 today: today,
                 placedTask: PlacedTask(task: task, bucketName: bucket.name),
