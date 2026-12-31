@@ -1,7 +1,9 @@
 import SwiftUI
 
-/// S-04 Add tasks picker (sheet). SP UX 4: "Cancel", the pinned "This sprint / Next sprint" control,
+/// S-04 Add tasks picker. SP UX 4: "Cancel", the pinned "This sprint / Next sprint" control,
 /// the multi-select list grouped by bucket, "Add n tasks" in the bottom toolbar, and the empty states.
+/// From My Sprint a sheet with its own stack; the planning variant (fixed slot) is pushed, with the
+/// system Back as Cancel, the caption in place of the control, and "Close" closing the whole flow.
 struct AddTasksPickerView: View {
     @State private var viewModel: AddTasksPickerViewModel
     @Environment(\.dismiss) private var dismiss
@@ -11,11 +13,12 @@ struct AddTasksPickerView: View {
     }
 
     var body: some View {
-        NavigationStack {
-            content
-                .navigationTitle(viewModel.title)
-                .navigationBarTitleDisplayMode(.inline)
-                .toolbar { toolbar }
+        Group {
+            if viewModel.isPushed {
+                page
+            } else {
+                NavigationStack { page }
+            }
         }
         .alert(
             viewModel.alert?.title ?? "",
@@ -35,6 +38,14 @@ struct AddTasksPickerView: View {
             dismiss()
         }
         .task { await viewModel.load() }
+    }
+
+    /// The planning variant is pushed onto the Wrap-up sheet's stack (no sheet on a sheet, PL UX 5).
+    private var page: some View {
+        content
+            .navigationTitle(viewModel.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { toolbar }
     }
 
     @ViewBuilder
@@ -78,11 +89,14 @@ struct AddTasksPickerView: View {
 
     @ToolbarContentBuilder
     private var toolbar: some ToolbarContent {
-        ToolbarItem(placement: .cancellationAction) {
-            Button(viewModel.emptyMessage == nil ? viewModel.cancelTitle : viewModel.closeTitle) {
-                viewModel.cancel()
+        // Pushed: the system Back acts as Cancel (nothing added, selection dropped; PL UX 5).
+        if !viewModel.isPushed {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(viewModel.emptyMessage == nil ? viewModel.cancelTitle : viewModel.closeTitle) {
+                    viewModel.cancel()
+                }
+                .accessibilityIdentifier("picker.cancel")
             }
-            .accessibilityIdentifier("picker.cancel")
         }
         if viewModel.showsClose {
             ToolbarItem(placement: .confirmationAction) {
