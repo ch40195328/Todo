@@ -61,8 +61,23 @@ actor SwiftDataSprintManager: SprintManager {
         return schedule
     }
 
+    /// The winning record (earliest first sprint start) gets `updated`; other records are deleted in the
+    /// same save (SP TSD 3, defensive).
     func replaceSchedule(expected: SprintSchedule, with updated: SprintSchedule) async throws -> Bool {
-        fatalError("Iteration 3 stub")
+        let context = try makeContext()
+        let existing = try records(in: context)
+        guard storedSchedule(in: existing) == expected, let winner = winningRecord(in: existing) else { return false }
+        SprintScheduleRecordMapper.write(updated, to: winner)
+        existing.filter { $0 !== winner }.forEach(context.delete)
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            logger.error("Saving the sprint schedule failed: \(error.localizedDescription, privacy: .public)")
+            throw PersistenceError.saveFailed
+        }
+        subscribers.send(updated)
+        return true
     }
 
     // MARK: - Private
@@ -95,6 +110,14 @@ actor SwiftDataSprintManager: SprintManager {
             logger.error("A stored sprint length was outside 1...4 weeks; the default was used.")
         }
         return mapped.map(\.schedule).min { $0.firstSprintStart < $1.firstSprintStart }
+    }
+
+    /// The record whose mapped schedule `storedSchedule(in:)` returns.
+    private func winningRecord(in records: [SprintScheduleRecord]) -> SprintScheduleRecord? {
+        records
+            .compactMap { record in SprintScheduleRecordMapper.schedule(from: record).map { (record, $0.schedule) } }
+            .min { $0.1.firstSprintStart < $1.1.firstSprintStart }?
+            .0
     }
 
     private func register(_ id: UUID, _ continuation: AsyncStream<SprintSchedule?>.Continuation) {
