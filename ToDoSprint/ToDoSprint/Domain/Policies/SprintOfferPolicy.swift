@@ -21,6 +21,14 @@ enum SprintOfferPolicy {
         today: CalendarDay,
         ignoredDays: Set<CalendarDay>
     ) -> SprintOfferDecision {
-        fatalError("Iteration 2 stub")
+        guard origin != .mySprint,
+              let currentSprint,
+              placement == .none,
+              let day = newDeadline.day,
+              today <= day, day <= currentSprint.lastDay,
+              previousDeadline?.day != day,
+              !ignoredDays.contains(day)
+        else { return .noOffer }
+        return .offer(deadlineDay: day)
     }
 }

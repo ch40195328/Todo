@@ -9,11 +9,25 @@ enum UndoInvalidationPolicy {
         bucketID: BucketID,
         deletedTaskIDs: Set<TaskID>
     ) -> [TransientBarID] {
-        fatalError("Iteration 2 stub")
+        bars.filter { bar in
+            switch bar.kind {
+            case .undo(.deletedTask(let task)), .undo(.completedOutsideSprint(let task)):
+                return task.bucketID == bucketID || deletedTaskIDs.contains(task.id)
+            case .undo(.deletedBucket):
+                return false
+            case .sprintOffer(let taskID, _, _):
+                return deletedTaskIDs.contains(taskID)
+            }
+        }
+        .map(\.id)
     }
 
     /// `.undo(.deletedBucket(b, …))` with `b.name` equal to `name` ignoring case (BT TSD 14, open point 1).
     static func barsEndedByBucketName(bars: [TransientBar], name: String) -> [TransientBarID] {
-        fatalError("Iteration 2 stub")
+        bars.filter { bar in
+            guard case .undo(.deletedBucket(let bucket, _, _)) = bar.kind else { return false }
+            return bucket.name.compare(name, options: .caseInsensitive) == .orderedSame
+        }
+        .map(\.id)
     }
 }
