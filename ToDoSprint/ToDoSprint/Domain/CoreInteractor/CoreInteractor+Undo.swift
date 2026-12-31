@@ -16,6 +16,10 @@ extension CoreInteractor {
             try await taskManager.update(before)
         case .deletedBucket(let bucket, let tasks, let wasLastUsed):
             try await restoreBucket(bucket, tasks: tasks, wasLastUsed: wasLastUsed)
+        case .acceptedSuggestion(let taskID, _, let plannedSprintStart, _):
+            try await undoAcceptedSuggestion(taskID: taskID, plannedSprintStart: plannedSprintStart)
+        case .skippedSuggestion(let taskID, _, let plannedSprintStart):
+            try await undoSkippedSuggestion(taskID: taskID, plannedSprintStart: plannedSprintStart)
         }
     }
 

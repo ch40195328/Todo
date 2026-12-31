@@ -61,6 +61,9 @@ enum TransientBarsDisplayMapper {
             }
         case .completedOutsideSprint:
             return "Marked done"
+        case .acceptedSuggestion, .skippedSuggestion:
+            // BT TSD 8.5: "Added to next sprint" / "Added to this sprint"; "Skipped “Tax return”". Track B.
+            fatalError("Iteration 4 stub")
         }
     }
 
@@ -69,6 +72,9 @@ enum TransientBarsDisplayMapper {
         switch payload {
         case .deletedTask(let task), .completedOutsideSprint(let task): "Restored \(task.title)"
         case .deletedBucket(let bucket, _, _): "Restored \(bucket.name)"
+        case .acceptedSuggestion, .skippedSuggestion:
+            // PL TSD 13 BT 2: "Tax return, back in suggestions." Track B.
+            fatalError("Iteration 4 stub")
         }
     }
 

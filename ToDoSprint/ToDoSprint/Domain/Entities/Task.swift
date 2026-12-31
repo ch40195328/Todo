@@ -4,8 +4,7 @@ struct TaskID: Hashable, Sendable {
     let rawValue: UUID
 }
 
-/// One task in one bucket. TSD BT 2, iteration 3 subset: the planning memory is added by a later
-/// iteration (defaulted, a shared change).
+/// One task in one bucket. TSD BT 2 (iteration 4: with the planning memory, defaulted).
 /// Shadows `_Concurrency.Task` inside the module; concurrency code writes `_Concurrency.Task`.
 struct Task: Identifiable, Hashable, Sendable {
     let id: TaskID
@@ -22,6 +21,8 @@ struct Task: Identifiable, Hashable, Sendable {
     var expiredOn: CalendarDay?
     /// "Add to this sprint?" memory (BT TSD 6.6).
     var ignoredSprintOfferDays: Set<CalendarDay>
+    /// PL TSD 2; `.empty` on creation. Membership, status, placement, ordering, expiry and rollover ignore it.
+    var planningMemory: PlanningMemory
     let createdAt: Date
 
     static let maxTitleLength = 120
@@ -37,6 +38,7 @@ struct Task: Identifiable, Hashable, Sendable {
         sprintMembership: SprintMembership? = nil,
         expiredOn: CalendarDay? = nil,
         ignoredSprintOfferDays: Set<CalendarDay> = [],
+        planningMemory: PlanningMemory = .empty,
         createdAt: Date
     ) {
         self.id = id
@@ -48,6 +50,7 @@ struct Task: Identifiable, Hashable, Sendable {
         self.sprintMembership = sprintMembership
         self.expiredOn = expiredOn
         self.ignoredSprintOfferDays = ignoredSprintOfferDays
+        self.planningMemory = planningMemory
         self.createdAt = createdAt
     }
 }
