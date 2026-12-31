@@ -1,7 +1,8 @@
 import SwiftUI
 
 /// S-05 Task editor sheet (new and edit). Large detent; "Cancel" / "Save"; the title is focused in
-/// new mode (DESIGN rule 2). Swipe-to-dismiss is blocked while there are unsaved changes (D-17 A).
+/// new mode (DESIGN rule 2). Swipe-to-dismiss is blocked while there are unsaved changes (D-17 A);
+/// the blocked swipe shows O-7.
 struct TaskEditorView: View {
     @State private var viewModel: TaskEditorViewModel
     @FocusState private var focusedField: Field?
@@ -39,6 +40,8 @@ struct TaskEditorView: View {
             .toolbar { toolbar }
         }
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
+        // A blocked swipe asks like "Cancel" does (APP-FLOW S-05, O-7).
+        .onSheetDismissAttempt { viewModel.cancel() }
         .modifier(TaskEditorPrompts(viewModel: viewModel))
         .onChange(of: viewModel.didClose) { _, closed in
             if closed { dismiss() }
