@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// The S-07 list: bucket rows in creation order, then the first-task invitation (AC-17).
+/// The S-07 list: the Expired row first when it holds tasks (EX AC-38), bucket rows in creation order,
+/// then the first-task invitation (AC-17).
 /// A newly created row is briefly highlighted and receives VoiceOver focus (DP-1 A).
 struct BucketListContentView: View {
     let display: BucketListDisplay
@@ -11,6 +12,9 @@ struct BucketListContentView: View {
     var body: some View {
         List {
             Section {
+                if let expiredRow = display.expiredRow {
+                    ExpiredBucketRow(row: expiredRow)
+                }
                 ForEach(display.rows) { row in
                     bucketRow(row)
                 }

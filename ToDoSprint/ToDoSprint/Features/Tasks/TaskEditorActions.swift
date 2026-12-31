@@ -1,21 +1,25 @@
 import Foundation
 
-/// One edit-mode button of S-05 (BT TSD 8.4; APP-FLOW S-05 item 5), iteration 2 subset (no `.extend`).
+/// One edit-mode or expired-mode button of S-05 / S-12 (BT TSD 8.4; APP-FLOW S-05 item 5, S-12).
 enum EditorAction: Hashable, Sendable {
     case markDone
     case markNotDone
     /// An inline `Menu` with the two slots (O-3, AC-38).
     case addToSprint
     case sendBackToBucket
+    /// S-12 "Extend…": pushes S-11; the only way to change the deadline (EX AC-40, AC-49).
+    case extend
     case delete
 
-    /// The command a plain button sends; nil for `.addToSprint`, whose menu sends the chosen slot.
+    /// The command a plain button sends; nil for `.addToSprint`, whose menu sends the chosen slot, and
+    /// for `.extend`, which pushes S-11.
     var command: EditorCommand? {
         switch self {
         case .markDone: .markDone
         case .markNotDone: .markNotDone
         case .addToSprint: nil
         case .sendBackToBucket: .sendBackToBucket
+        case .extend: nil
         case .delete: .delete
         }
     }
@@ -54,5 +58,10 @@ enum EditorActionTable {
         case .doneInThisSprint: [.markNotDone, .delete]
         case .completed: [.delete]
         }
+    }
+
+    /// In Expired: `[.extend, .markDone, .delete]`, Delete not destructive (EX TSD 8.3; EX AC-30). Track B.
+    static func expiredActions() -> [EditorAction] {
+        [.extend, .markDone, .delete]
     }
 }

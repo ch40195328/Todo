@@ -2,7 +2,7 @@ import Foundation
 import os
 import SwiftData
 
-/// The sprint schedule store. Iteration 0 subset of TSD SP 4.3.
+/// The sprint schedule store. Iteration 3 subset of TSD SP 4.3 (no next-length write, no card memory).
 protocol SprintManager: Sendable {
     /// Nil until onboarding ends.
     func schedule() async throws -> SprintSchedule?
@@ -10,6 +10,10 @@ protocol SprintManager: Sendable {
     func scheduleUpdates() -> AsyncStream<SprintSchedule?>
     /// Inserts only if none exists; otherwise returns the stored one. Throws `PersistenceError`.
     func startFirstSprint(_ schedule: SprintSchedule) async throws -> SprintSchedule
+    /// Compare-and-set for the day evaluation (SP TSD 4.3, 9.3): writes `updated` only when the stored
+    /// schedule equals `expected` and returns true; otherwise writes nothing and returns false.
+    /// One save; a failed save rolls back and throws `PersistenceError.saveFailed`.
+    func replaceSchedule(expected: SprintSchedule, with updated: SprintSchedule) async throws -> Bool
 }
 
 /// Each call uses its own `ModelContext`, created and used synchronously inside the actor.
@@ -57,6 +61,25 @@ actor SwiftDataSprintManager: SprintManager {
         return schedule
     }
 
+    /// The winning record (earliest first sprint start) gets `updated`; other records are deleted in the
+    /// same save (SP TSD 3, defensive).
+    func replaceSchedule(expected: SprintSchedule, with updated: SprintSchedule) async throws -> Bool {
+        let context = try makeContext()
+        let existing = try records(in: context)
+        guard storedSchedule(in: existing) == expected, let winner = winningRecord(in: existing) else { return false }
+        SprintScheduleRecordMapper.write(updated, to: winner)
+        existing.filter { $0 !== winner }.forEach(context.delete)
+        do {
+            try context.save()
+        } catch {
+            context.rollback()
+            logger.error("Saving the sprint schedule failed: \(error.localizedDescription, privacy: .public)")
+            throw PersistenceError.saveFailed
+        }
+        subscribers.send(updated)
+        return true
+    }
+
     // MARK: - Private
 
     private func makeContext() throws -> ModelContext {
@@ -87,6 +110,14 @@ actor SwiftDataSprintManager: SprintManager {
             logger.error("A stored sprint length was outside 1...4 weeks; the default was used.")
         }
         return mapped.map(\.schedule).min { $0.firstSprintStart < $1.firstSprintStart }
+    }
+
+    /// The record whose mapped schedule `storedSchedule(in:)` returns.
+    private func winningRecord(in records: [SprintScheduleRecord]) -> SprintScheduleRecord? {
+        records
+            .compactMap { record in SprintScheduleRecordMapper.schedule(from: record).map { (record, $0.schedule) } }
+            .min { $0.1.firstSprintStart < $1.1.firstSprintStart }?
+            .0
     }
 
     private func register(_ id: UUID, _ continuation: AsyncStream<SprintSchedule?>.Continuation) {

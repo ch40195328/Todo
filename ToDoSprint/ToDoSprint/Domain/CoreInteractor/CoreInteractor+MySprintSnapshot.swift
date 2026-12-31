@@ -6,6 +6,15 @@ extension CoreInteractor {
     /// Places every task with `SprintPlacementPolicy` against `schedule.currentSprint`, splits with
     /// `SprintBoardPolicy`, sums with `SprintEffortPolicy`, and sets `hasPullCandidates` from
     /// `PullCandidatePolicy`. Tasks whose bucket is missing are left out (BT TSD 3; SP AC-47).
+    /// Snapshot gating (SP TSD 5.4): sprint snapshots are built only from a schedule evaluated for
+    /// today (`evaluatedThrough >= today`). Other combinations (the day has turned and the evaluation has
+    /// not written yet) are skipped; the evaluation's write emits the right one. A clock set back passes,
+    /// because `evaluatedThrough` never moves back (AC-42, AC-67). Used by My Sprint and the picker.
+    nonisolated static func evaluatedSchedule(_ schedule: SprintSchedule?, today: CalendarDay) -> SprintSchedule? {
+        guard let schedule, schedule.evaluatedThrough >= today else { return nil }
+        return schedule
+    }
+
     nonisolated static func makeMySprintSnapshot(
         schedule: SprintSchedule,
         tasks: [Task],

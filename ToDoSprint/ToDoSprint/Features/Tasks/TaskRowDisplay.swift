@@ -1,13 +1,15 @@
 import Foundation
 
-/// Where a task row is shown. TSD BT 8.0, iteration 2 subset (no sprint check, no Expired).
+/// Where a task row is shown. TSD BT 8.0, iteration 3 subset (no sprint check).
 enum TaskRowContext: Hashable, Sendable {
     case myBuckets
     case mySprint
     case picker
+    /// S-10 rows (EX TSD 8.1): no badge, no carried text, Mark done, never Add to sprint (EX AC-30).
+    case expired
 }
 
-/// One task row, identical in every list (AC-26). TSD BT 8.0, iteration 2 subset.
+/// One task row, identical in every list (AC-26). TSD BT 8.0.
 struct TaskRowDisplay: Identifiable, Hashable, Sendable {
     let id: TaskID
     /// Never truncated by the View.
@@ -51,6 +53,8 @@ enum TaskRowDisplayMapper {
             return myBucketsDisplay(for: placedTask, today: today, locale: locale)
         case .mySprint, .picker:
             return SprintRowDisplayMapper.display(for: placedTask, today: today, context: context, locale: locale)
+        case .expired:
+            return expiredDisplay(for: placedTask, today: today, locale: locale)
         }
     }
 

@@ -21,7 +21,9 @@ extension CoreInteractor: TaskEditorInteractor {
     }
 
     /// The saved task with its bucket name, placed against the current sprint with `SprintPlacementPolicy`
-    /// (the editor's action list, BT TSD 8.4); nil when the task (or its bucket) no longer exists.
+    /// (the editor's action list, BT TSD 8.4), with `isExpired` (`ExpiryPolicy.isInExpired`) and `overdue`
+    /// (EX TSD 5.8); nil when the task (or its bucket) no longer exists. A move into Expired emits
+    /// `isExpired == true`, so an open sheet switches in place (BT AC-48, EX AC-48).
     func taskEditorUpdates(for taskID: TaskID) -> AsyncStream<TaskEditorSnapshot?> {
         let catalog = Self.mergeLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates())
         let timeline = Self.mergeLatest(sprintManager.scheduleUpdates(), dayManager.dayUpdates())
@@ -36,6 +38,8 @@ extension CoreInteractor: TaskEditorInteractor {
             return TaskEditorSnapshot(
                 today: today,
                 placedTask: PlacedTask(task: task, placement: placement, bucketName: bucket.name),
+                isExpired: ExpiryPolicy.isInExpired(task),
+                overdue: ExpiryPolicy.overdueAge(task, today: today),
                 buckets: buckets
             )
         }
@@ -46,6 +50,7 @@ extension CoreInteractor: TaskEditorInteractor {
     /// otherwise `SprintOfferPolicy` decides and an offered day is recorded in the same insert (BT TSD 6.6).
     /// An inline bucket is inserted first and deleted again if the task insert fails (compensation,
     /// BT TSD 9.3). Then the last used bucket is set (not surfaced), `recordDataChange()`, and the offer.
+    /// `ensureDayEvaluated()` runs after validation and before any write (BT TSD 5.3 step 2).
     func createTask(_ draft: TaskDraft, newBucketName: String?, origin: TaskEditorOrigin) async throws -> Task {
         let buckets = try await bucketManager.buckets()
         var knownBucketIDs = Set(buckets.map(\.id))
@@ -67,6 +72,7 @@ extension CoreInteractor: TaskEditorInteractor {
             let name = try BucketNamePolicy.validate(newBucketName, existing: buckets, excluding: nil).get()
             inlineBucket = Bucket(id: inlineBucketID, name: name, createdAt: dayManager.now())
         }
+        try await ensureDayEvaluated()
 
         var task = Task(
             id: TaskID(rawValue: UUID()),
@@ -101,13 +107,25 @@ extension CoreInteractor: TaskEditorInteractor {
         return task
     }
 
-    /// TSD BT 5.3 "Update task": the validated fields replace the stored ones; moving bucket changes
-    /// only `bucketID` (AC-13); membership, status and offer memory keep their stored values, except an
-    /// offered day recorded in the same write (AC-39, AC-40, AC-44, AC-45). The last used bucket is not
-    /// changed by an update. One write, then `recordDataChange()` and the offer.
+    /// TSD BT 5.3 "Update task": `ensureDayEvaluated()` first, so a save just after midnight already sees
+    /// the task as expired (EX TSD 5.8). A task in Expired takes only the trimmed title and the effort;
+    /// the draft's deadline and bucket are ignored and no offer is decided (EX AC-39, AC-40). Otherwise the
+    /// validated fields replace the stored ones; moving bucket changes only `bucketID` (AC-13); membership,
+    /// status and offer memory keep their stored values, except an offered day recorded in the same write
+    /// (AC-39, AC-40, AC-44, AC-45). The last used bucket is not changed by an update. One write, then
+    /// `recordDataChange()` and the offer.
     func updateTask(_ taskID: TaskID, with draft: TaskDraft) async throws -> Task {
+        try await ensureDayEvaluated()
         guard let current = try await taskManager.task(taskID) else {
             throw TaskActionError.taskNotFound
+        }
+        if ExpiryPolicy.isInExpired(current) {
+            var updated = current
+            updated.title = try TaskDraftPolicy.validateTitle(draft.title).get()
+            updated.effort = draft.effort
+            try await taskManager.update(updated)
+            await recordDataChange()
+            return updated
         }
         let buckets = try await bucketManager.buckets()
         let fields = try TaskDraftPolicy.validate(

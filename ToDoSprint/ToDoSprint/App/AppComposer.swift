@@ -23,7 +23,16 @@ enum AppComposer {
     /// The closures run inside `body`; they only build Views.
     static func makeRootBuilder(core: CoreInteractor) -> RootBuilder {
         let onboarding = OnboardingBuilder(interactor: core)
-        let taskEditor = TaskEditorBuilder(interactor: core)
+        let extend = ExtendBuilder(interactor: core)
+        let taskEditor = TaskEditorBuilder(
+            interactor: core,
+            extendBuilder: { taskID, host in AnyView(extend.build(taskID: taskID, host: host)) }
+        )
+        let expiredList = ExpiredListBuilder(
+            interactor: core,
+            extendBuilder: { taskID, host in AnyView(extend.build(taskID: taskID, host: host)) },
+            detailsBuilder: { taskID in AnyView(taskEditor.build(launch: TaskEditorLaunch(mode: .expired(taskID)))) }
+        )
         let addTasksPicker = AddTasksPickerBuilder(interactor: core)
         let transientBars = TransientBarsBuilder(interactor: core)
         let mySprint = MySprintBuilder(
@@ -40,7 +49,8 @@ enum AppComposer {
             interactor: core,
             bucketDetail: { bucketID in AnyView(bucketDetail.build(bucketID: bucketID)) },
             bucketName: { mode, onFinished in AnyView(bucketName.build(mode: mode, onFinished: onFinished)) },
-            taskEditor: { launch in AnyView(taskEditor.build(launch: launch)) }
+            taskEditor: { launch in AnyView(taskEditor.build(launch: launch)) },
+            expired: { AnyView(expiredList.build()) }
         )
         return RootBuilder(
             interactor: core,

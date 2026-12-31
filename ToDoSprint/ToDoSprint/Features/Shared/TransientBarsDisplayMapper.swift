@@ -1,6 +1,6 @@
 import Foundation
 
-/// O-1 and O-2 wording by bar (APP-FLOW O-1, O-2; BT UX 9; BT TSD 8.5). Pure.
+/// O-1, O-2 and O-6 wording by bar (APP-FLOW O-1, O-2, O-6; BT UX 9; BT TSD 8.5). Pure.
 enum TransientBarsDisplayMapper {
     /// Undo toasts, oldest first, with the text VoiceOver announces after a restore.
     static func toasts(from bars: [TransientBar]) -> [(toast: UndoToastDisplay, restoredText: String)] {
@@ -24,6 +24,26 @@ enum TransientBarsDisplayMapper {
             return (display, offerMessage(day: DayFormatter.long(day, locale: locale), context: context))
         }
         return nil
+    }
+
+    /// The newest O-6 bar: "Back in Work, due Wed 16 Jan." / "Back in Work, no deadline."; spoken
+    /// "Back in Work, due Wednesday 16 January." (EX UX 7.3). Track B.
+    static func confirmation(from bars: [TransientBar], locale: Locale) -> ExtendConfirmationDisplay? {
+        for bar in bars.reversed() {
+            guard case .extendConfirmation(let bucketName, let deadline) = bar.kind else { continue }
+            let short = deadline.day.map { DayFormatter.short($0, locale: locale) }
+            let long = deadline.day.map { DayFormatter.long($0, locale: locale) }
+            return ExtendConfirmationDisplay(
+                id: bar.id,
+                message: confirmationMessage(bucketName: bucketName, day: short),
+                accessibilityAnnouncement: confirmationMessage(bucketName: bucketName, day: long)
+            )
+        }
+        return nil
+    }
+
+    private static func confirmationMessage(bucketName: String, day: String?) -> String {
+        day.map { "Back in \(bucketName), due \($0)." } ?? "Back in \(bucketName), no deadline."
     }
 
     /// "Deleted “Call bank”"; "Deleted “Work”" / "… and 1 task" / "… and 5 tasks" (open tasks of the
@@ -52,10 +72,12 @@ enum TransientBarsDisplayMapper {
         }
     }
 
-    /// Editor form: "Due Thu 10 Jan, inside this sprint." (the Extend form comes with Expired).
+    /// Editor form: "Due Thu 10 Jan, inside this sprint."; Extend form: "Back in Work, due Thu 10 Jan,
+    /// inside this sprint." (BT TSD 8.5; EX UX 7.2).
     private static func offerMessage(day: String, context: SprintOfferContext) -> String {
         switch context {
         case .taskEditor: "Due \(day), inside this sprint."
+        case .extend(let bucketName): "Back in \(bucketName), due \(day), inside this sprint."
         }
     }
 }

@@ -11,7 +11,7 @@ enum SprintOfferPolicy {
     /// Offers only when all hold: origin is not `.mySprint`; `currentSprint != nil`; `placement == .none`;
     /// `newDeadline.day` exists; `today <= day <= currentSprint.lastDay` (AC-39); the date changed
     /// (`previousDeadline?.day != newDeadline.day`); `day` is not in `ignoredDays` (AC-44). Else `.noOffer`.
-    /// `previousDeadline` is nil for a new task; `origin` is nil for Extend (later iteration).
+    /// `previousDeadline` is nil for a new task; `origin` is nil for Extend (EX TSD 5.4 step 4) and edits.
     static func decide(
         previousDeadline: Deadline?,
         newDeadline: Deadline,

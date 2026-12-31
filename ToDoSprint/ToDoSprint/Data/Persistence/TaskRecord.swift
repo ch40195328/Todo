@@ -1,8 +1,8 @@
 import Foundation
 import SwiftData
 
-/// One row per task; owned by `SwiftDataTaskManager`. TSD BT 3, iteration 2 subset: the expiry and
-/// planning fields are added later with defaults (a shared change).
+/// One row per task; owned by `SwiftDataTaskManager`. TSD BT 3, iteration 3 subset: the planning
+/// fields are added later with defaults (a shared change).
 /// Tasks reference buckets by value, not by relationship. CloudKit-compatible.
 @Model
 final class TaskRecord {
@@ -20,6 +20,9 @@ final class TaskRecord {
     var sprintStartDayKey: Int? = nil
     /// SC TSD; stored, not incremented before rollover.
     var carriedCount: Int = 0
+    /// yyyymmdd of `Task.expiredOn` (EX TSD 3); nil means not expired. On a Someday task it maps to
+    /// `expiredOn = nil` (logged, EX AC-2).
+    var expiredDayKey: Int? = nil
     /// yyyymmdd keys of `Task.ignoredSprintOfferDays` (BT TSD 6.6).
     var ignoredSprintOfferDayKeys: [Int] = []
     var createdAt: Date = Date.distantPast

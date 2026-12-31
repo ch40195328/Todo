@@ -18,6 +18,16 @@ struct SprintOfferDisplay: Identifiable, Hashable, Sendable {
     let buttonTitle: String
 }
 
+/// The O-6 extend confirmation (BT TSD 8.5; EX UX 7.3): one static line, no button, announced once,
+/// above live toasts.
+struct ExtendConfirmationDisplay: Identifiable, Hashable, Sendable {
+    let id: TransientBarID
+    /// "Back in Work, due Wed 16 Jan." / "Back in Work, no deadline."
+    let message: String
+    /// "Back in Work, due Wednesday 16 January." / "Back in Work, no deadline."
+    let accessibilityAnnouncement: String
+}
+
 /// One VoiceOver announcement the overlay posts at high priority: a new toast ("Deleted “Call bank”.
 /// Undo available"), a new offer, or a restore ("Restored Call bank"). A new id for every event, so the
 /// same text twice is announced twice.

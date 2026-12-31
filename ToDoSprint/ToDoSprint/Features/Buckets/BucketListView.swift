@@ -7,17 +7,20 @@ struct BucketListView: View {
     private let bucketDetail: @MainActor (BucketID) -> AnyView
     private let bucketName: @MainActor (BucketNameMode, @escaping @MainActor (BucketID) -> Void) -> AnyView
     private let taskEditor: @MainActor (TaskEditorLaunch) -> AnyView
+    private let expired: @MainActor () -> AnyView
 
     init(
         viewModel: BucketListViewModel,
         bucketDetail: @escaping @MainActor (BucketID) -> AnyView,
         bucketName: @escaping @MainActor (BucketNameMode, @escaping @MainActor (BucketID) -> Void) -> AnyView,
-        taskEditor: @escaping @MainActor (TaskEditorLaunch) -> AnyView
+        taskEditor: @escaping @MainActor (TaskEditorLaunch) -> AnyView,
+        expired: @escaping @MainActor () -> AnyView
     ) {
         _viewModel = State(initialValue: viewModel)
         self.bucketDetail = bucketDetail
         self.bucketName = bucketName
         self.taskEditor = taskEditor
+        self.expired = expired
     }
 
     var body: some View {
@@ -28,6 +31,9 @@ struct BucketListView: View {
                 .toolbar { toolbar }
                 .navigationDestination(for: BucketID.self) { bucketID in
                     bucketDetail(bucketID)
+                }
+                .navigationDestination(for: ExpiredListDestination.self) { _ in
+                    expired()
                 }
         }
         .sheet(item: $viewModel.presented) { sheet in

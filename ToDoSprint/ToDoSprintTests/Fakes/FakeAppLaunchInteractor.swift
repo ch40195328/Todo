@@ -2,6 +2,8 @@ import Foundation
 @testable import ToDoSprint
 
 /// Fake root feature protocol (iteration 0 subset). Records the call order and lets the test push routes.
+/// Iteration 3 (Track A): the test pushes day-evaluation issues; "Try Again" and "OK" are counted
+/// (kept out of `calls`, whose exact value older tests check).
 @MainActor
 final class FakeAppLaunchInteractor: AppLaunchInteractor {
     enum Call: Equatable {
@@ -24,6 +26,36 @@ final class FakeAppLaunchInteractor: AppLaunchInteractor {
     func send(_ route: AppRoute) {
         current = route
         for continuation in continuations { continuation.yield(route) }
+    }
+
+    // MARK: Day-evaluation issue (iteration 3)
+
+    private var issueContinuations: [AsyncStream<DayEvaluationIssue?>.Continuation] = []
+    private var currentIssue: DayEvaluationIssue?
+    private(set) var retryDayEvaluationCount = 0
+    private(set) var dismissDayEvaluationIssueCount = 0
+    private(set) var issueSubscriptionCount = 0
+
+    func sendIssue(_ issue: DayEvaluationIssue?) {
+        currentIssue = issue
+        for continuation in issueContinuations { continuation.yield(issue) }
+    }
+
+    /// The current issue, then each pushed one; never finishes on its own.
+    func dayEvaluationIssueUpdates() -> AsyncStream<DayEvaluationIssue?> {
+        issueSubscriptionCount += 1
+        let (stream, continuation) = AsyncStream<DayEvaluationIssue?>.makeStream()
+        issueContinuations.append(continuation)
+        continuation.yield(currentIssue)
+        return stream
+    }
+
+    func retryDayEvaluation() async {
+        retryDayEvaluationCount += 1
+    }
+
+    func dismissDayEvaluationIssue() async {
+        dismissDayEvaluationIssueCount += 1
     }
 
     func releasePrepareForLaunch() {

@@ -1,11 +1,13 @@
 import Foundation
+import os
 
 /// Maps `TaskRecord` <-> `Task` for `SwiftDataTaskManager` (TSD BT 3, SP TSD 3).
 /// Day keys are yyyymmdd (`DayKey`); no `Date` is stored for deadlines.
 enum TaskRecordMapper {
     /// Nil for a record that cannot map: unknown deadline kind, effort outside `Effort.allowedPoints`,
     /// a Firm or Soft deadline without a valid day key, or a missing bucket. The caller logs and skips it.
-    /// A day key in the ignored-offer list that is not a real day is dropped.
+    /// A day key in the ignored-offer list that is not a real day is dropped. An expired key on a Someday
+    /// task, or one that is not a real day, maps to `expiredOn = nil` and is logged (EX TSD 3, EX AC-2).
     static func task(from record: TaskRecord) -> Task? {
         guard
             let effort = Effort(points: record.effortPoints),
@@ -20,6 +22,7 @@ enum TaskRecordMapper {
             bucketID: BucketID(rawValue: bucketID),
             status: status(doneDayKey: record.doneDayKey),
             sprintMembership: membership(sprintStartDayKey: record.sprintStartDayKey, carriedCount: record.carriedCount),
+            expiredOn: expiredOn(dayKey: record.expiredDayKey, deadline: deadline),
             ignoredSprintOfferDays: Set(record.ignoredSprintOfferDayKeys.compactMap { DayKey.day(from: $0) }),
             createdAt: record.createdAt
         )
@@ -37,8 +40,21 @@ enum TaskRecordMapper {
         record.doneDayKey = doneDayKey(for: task.status)
         record.sprintStartDayKey = task.sprintMembership.map { DayKey.key(for: $0.sprintStart) }
         record.carriedCount = task.sprintMembership?.carriedCount ?? 0
+        record.expiredDayKey = task.expiredOn.map(DayKey.key(for:))
         record.ignoredSprintOfferDayKeys = task.ignoredSprintOfferDays.map(DayKey.key(for:)).sorted()
         record.createdAt = task.createdAt
+    }
+
+    private static let logger = Logger(subsystem: "TodoSprint", category: "TaskRecordMapper")
+
+    /// Someday never expires (EX AC-2): a stored key there is read as not expired, never a crash.
+    private static func expiredOn(dayKey: Int?, deadline: Deadline) -> CalendarDay? {
+        guard let dayKey else { return nil }
+        guard deadline.kind != .someday, let day = DayKey.day(from: dayKey) else {
+            logger.error("An expired day on a task could not be read and was ignored.")
+            return nil
+        }
+        return day
     }
 
     private static func deadline(kindRaw: String, dayKey: Int?) -> Deadline? {

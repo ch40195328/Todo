@@ -1,17 +1,21 @@
 import SwiftUI
 
-/// S-05 Task editor sheet (new and edit). Large detent; "Cancel" / "Save"; the title is focused in
+/// S-05 Task editor sheet (new and edit) and its expired variant S-12, which switches in place in the
+/// same sheet (EX UX 6.3). Large detent; "Cancel" / "Save"; the title is focused in
 /// new mode (DESIGN rule 2). Swipe-to-dismiss is blocked while there are unsaved changes (D-17 A);
 /// the blocked swipe shows O-7.
 struct TaskEditorView: View {
     @State private var viewModel: TaskEditorViewModel
     @FocusState private var focusedField: Field?
     @Environment(\.dismiss) private var dismiss
+    /// S-11 pushed inside S-12 (EX TSD 7.1); runs inside `body` and must not do real work.
+    private let extendBuilder: @MainActor (TaskID, ExtendHost) -> AnyView
 
     private enum Field: Hashable { case title, newBucketName }
 
-    init(viewModel: TaskEditorViewModel) {
+    init(viewModel: TaskEditorViewModel, extendBuilder: @escaping @MainActor (TaskID, ExtendHost) -> AnyView) {
         _viewModel = State(initialValue: viewModel)
+        self.extendBuilder = extendBuilder
     }
 
     var body: some View {
@@ -26,8 +30,11 @@ struct TaskEditorView: View {
                 if viewModel.isNewBucketNameShown {
                     newBucketSection
                 }
-                if viewModel.isDeadlineSectionExpanded {
+                if viewModel.isDeadlineEditable, viewModel.isDeadlineSectionExpanded {
                     TaskEditorDeadlineSection(viewModel: viewModel)
+                }
+                if let details = viewModel.expiredDetails {
+                    TaskEditorExpiredDetailsSection(details: details)
                 }
                 if let caption = viewModel.caption {
                     Section {} footer: {
@@ -41,6 +48,12 @@ struct TaskEditorView: View {
             .navigationTitle(viewModel.navigationTitle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { toolbar }
+            // S-11 pushed inside S-12 (no sheet on a sheet, EX UX 5).
+            .navigationDestination(isPresented: $viewModel.isExtendPresented) {
+                if let taskID = viewModel.editedTaskID {
+                    extendBuilder(taskID, viewModel.pushedExtendHost)
+                }
+            }
         }
         .interactiveDismissDisabled(viewModel.hasUnsavedChanges)
         // A blocked swipe asks like "Cancel" does (APP-FLOW S-05, O-7).

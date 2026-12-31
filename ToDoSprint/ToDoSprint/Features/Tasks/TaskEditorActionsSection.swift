@@ -17,6 +17,12 @@ struct TaskEditorActionsSection: View {
                     }
                     .accessibilityLabel(action.accessibilityLabel)
                     .accessibilityIdentifier("taskEditor.action.\(action.title)")
+                } else if action.action == .extend {
+                    Button(action: viewModel.openExtend) {
+                        rowLabel(action.title)
+                    }
+                    .accessibilityLabel(action.accessibilityLabel)
+                    .accessibilityIdentifier("taskEditor.action.extend")
                 } else {
                     addToSprintMenu(action)
                 }
