@@ -20,29 +20,32 @@ extension CoreInteractor: TaskEditorInteractor {
         }
     }
 
-    /// The saved task with its bucket name; nil when the task (or its bucket) no longer exists.
+    /// The saved task with its bucket name, placed against the current sprint with `SprintPlacementPolicy`
+    /// (the editor's action list, BT TSD 8.4); nil when the task (or its bucket) no longer exists.
     func taskEditorUpdates(for taskID: TaskID) -> AsyncStream<TaskEditorSnapshot?> {
         let catalog = Self.mergeLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates())
-        let sources = Self.mergeLatest(catalog, dayManager.dayUpdates())
+        let timeline = Self.mergeLatest(sprintManager.scheduleUpdates(), dayManager.dayUpdates())
         // `.some(nil)` emits "the task is gone"; see `compactMapDistinct`.
-        return sources.compactMapDistinct { (catalog, today) -> TaskEditorSnapshot?? in
-            let (buckets, tasks) = catalog
+        return Self.mergeLatest(catalog, timeline).compactMapDistinct { (catalog, timeline) -> TaskEditorSnapshot?? in
+            let ((buckets, tasks), (schedule, today)) = (catalog, timeline)
             guard
                 let task = tasks.first(where: { $0.id == taskID }),
                 let bucket = buckets.first(where: { $0.id == task.bucketID })
             else { return .some(nil) }
+            let placement = SprintPlacementPolicy.placement(of: task, currentSprint: schedule?.currentSprint)
             return TaskEditorSnapshot(
                 today: today,
-                placedTask: PlacedTask(task: task, bucketName: bucket.name),
+                placedTask: PlacedTask(task: task, placement: placement, bucketName: bucket.name),
                 buckets: buckets
             )
         }
     }
 
     /// TSD BT 5.3 "Create task". All validation happens before any write: the draft first, then the
-    /// inline bucket name (AC-30). An inline bucket is inserted first and deleted again if the task
-    /// insert fails (compensation, BT TSD 9.3). Then the last used bucket is set (a failure there is
-    /// not surfaced: the task is saved).
+    /// inline bucket name (AC-30). Origin `.mySprint` places the task in the active sprint (no offer);
+    /// otherwise `SprintOfferPolicy` decides and an offered day is recorded in the same insert (BT TSD 6.6).
+    /// An inline bucket is inserted first and deleted again if the task insert fails (compensation,
+    /// BT TSD 9.3). Then the last used bucket is set (not surfaced), `recordDataChange()`, and the offer.
     func createTask(_ draft: TaskDraft, newBucketName: String?, origin: TaskEditorOrigin) async throws -> Task {
         let buckets = try await bucketManager.buckets()
         var knownBucketIDs = Set(buckets.map(\.id))
@@ -65,10 +68,7 @@ extension CoreInteractor: TaskEditorInteractor {
             inlineBucket = Bucket(id: inlineBucketID, name: name, createdAt: dayManager.now())
         }
 
-        if let inlineBucket {
-            try await bucketManager.insert(inlineBucket)
-        }
-        let task = Task(
+        var task = Task(
             id: TaskID(rawValue: UUID()),
             title: fields.title,
             effort: fields.effort,
@@ -76,6 +76,17 @@ extension CoreInteractor: TaskEditorInteractor {
             bucketID: fields.bucketID,
             createdAt: dayManager.now()
         )
+        var offer = SprintOfferDecision.noOffer
+        if origin == .mySprint {
+            task = try await placeInActiveSprint(task)
+        } else {
+            offer = try await sprintOfferDecision(for: task, previousDeadline: nil, origin: origin)
+            task = Self.recordingOffer(offer, in: task)
+        }
+
+        if let inlineBucket {
+            try await bucketManager.insert(inlineBucket)
+        }
         do {
             try await taskManager.insert(task)
         } catch {
@@ -85,11 +96,15 @@ extension CoreInteractor: TaskEditorInteractor {
             throw error
         }
         try? await bucketManager.setLastUsedBucketID(task.bucketID)
+        await recordDataChange()
+        await raiseSprintOffer(offer, for: task.id)
         return task
     }
 
     /// TSD BT 5.3 "Update task": the validated fields replace the stored ones; moving bucket changes
-    /// only `bucketID` (AC-13). The last used bucket is not changed by an update.
+    /// only `bucketID` (AC-13); membership, status and offer memory keep their stored values, except an
+    /// offered day recorded in the same write (AC-39, AC-40, AC-44, AC-45). The last used bucket is not
+    /// changed by an update. One write, then `recordDataChange()` and the offer.
     func updateTask(_ taskID: TaskID, with draft: TaskDraft) async throws -> Task {
         guard let current = try await taskManager.task(taskID) else {
             throw TaskActionError.taskNotFound
@@ -105,7 +120,13 @@ extension CoreInteractor: TaskEditorInteractor {
         updated.effort = fields.effort
         updated.deadline = fields.deadline
         updated.bucketID = fields.bucketID
+        // Edits carry no origin; only `.mySprint` would suppress the offer, and a task in a sprint never
+        // gets one (placement).
+        let offer = try await sprintOfferDecision(for: updated, previousDeadline: current.deadline, origin: nil)
+        updated = Self.recordingOffer(offer, in: updated)
         try await taskManager.update(updated)
+        await recordDataChange()
+        await raiseSprintOffer(offer, for: updated.id)
         return updated
     }
 }

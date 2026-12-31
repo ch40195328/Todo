@@ -141,6 +141,8 @@ private final class NoTasksTaskManager: TaskManager {
     func tasks(inBucket id: BucketID) async throws -> [ToDoSprint.Task] { [] }
     func insert(_ task: ToDoSprint.Task) async throws {}
     func update(_ task: ToDoSprint.Task) async throws {}
+    func update(_ tasks: [ToDoSprint.Task]) async throws {}
+    func restore(_ tasks: [ToDoSprint.Task]) async throws {}
 
     func delete(_ ids: [TaskID]) async throws {
         if failsDelete { throw PersistenceError.saveFailed }

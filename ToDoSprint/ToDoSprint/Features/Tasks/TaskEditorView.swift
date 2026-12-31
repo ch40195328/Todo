@@ -34,6 +34,9 @@ struct TaskEditorView: View {
                         Text(caption)
                     }
                 }
+                if !viewModel.actions.isEmpty {
+                    TaskEditorActionsSection(viewModel: viewModel)
+                }
             }
             .navigationTitle(viewModel.navigationTitle)
             .navigationBarTitleDisplayMode(.inline)

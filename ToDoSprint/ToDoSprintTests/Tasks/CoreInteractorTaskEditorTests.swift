@@ -432,8 +432,11 @@ final class CoreInteractorTaskEditorTests: XCTestCase {
             F.bookDentist.id,
             with: draft(title: "Book dentist for Ana", effort: 3, kind: .firm, day: F.thu10Jan, bucket: F.home.id))
 
+        // The deadline lands inside the current sprint, so the "Add to this sprint?" offer is decided and the
+        // offered day is recorded in the same write (BT TSD 5.3, AC-44); every edited field is applied.
         let expected = ToDoSprint.Task(id: F.bookDentist.id, title: "Book dentist for Ana", effort: F.effort(3),
-                                       deadline: .firm(F.thu10Jan), bucketID: F.home.id, createdAt: F.bookDentist.createdAt)
+                                       deadline: .firm(F.thu10Jan), bucketID: F.home.id,
+                                       ignoredSprintOfferDays: [F.thu10Jan], createdAt: F.bookDentist.createdAt)
         XCTAssertEqual(updated, expected)
         XCTAssertEqual(graph.tasks.storedTasks, [expected, F.callBank], "the other task is untouched")
     }
