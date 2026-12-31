@@ -20,6 +20,8 @@ final class AddTasksPickerViewModel {
     private(set) var alert: SaveErrorAlert? = nil
     /// True once the sheet should close.
     private(set) var didFinish = false
+    /// Posted by the View when the sheet closes after an add: "3 tasks added to this sprint" (SP UX 4.2).
+    private(set) var announcement: String? = nil
 
     private let interactor: any AddTasksPickerInteractor
     private let onAdded: (@MainActor (Int) -> Void)?
@@ -39,57 +41,93 @@ final class AddTasksPickerViewModel {
         self.onAdded = onAdded
         self.closeFlow = closeFlow
         self.locale = locale
+        self.slot = fixedSlot ?? .thisSprint
     }
 
     /// The segmented control shows only without a fixed slot (AC-43).
     var showsSegment: Bool { fixedSlot == nil }
     /// Fixed slot only: "Adds to the next sprint" / "Adds to this sprint".
     var caption: String? {
-        fatalError("Iteration 2 stub")
+        fixedSlot.map { $0 == .nextSprint ? "Adds to the next sprint" : "Adds to this sprint" }
     }
     /// "Add tasks" (disabled) / "Add 1 task" / "Add 3 tasks".
     var buttonTitle: String {
-        fatalError("Iteration 2 stub")
+        switch selection.count {
+        case 0: "Add tasks"
+        case 1: "Add 1 task"
+        default: "Add \(selection.count) tasks"
+        }
     }
     var isAddEnabled: Bool {
-        fatalError("Iteration 2 stub")
+        !selection.isEmpty && !isAdding
     }
     /// "Close" is shown only when `closeFlow` is set.
     var showsClose: Bool { closeFlow != nil }
 
     /// Follows `pullCandidateUpdates()`.
     func load() async {
-        fatalError("Iteration 2 stub")
+        for await snapshot in interactor.pullCandidateUpdates() {
+            sections = snapshot.sections.map { section in
+                PickerSectionDisplay(
+                    id: section.bucket.id,
+                    title: section.bucket.name,
+                    rows: section.tasks.map { SprintRowDisplayMapper.pickerDisplay(for: $0, locale: locale) }
+                )
+            }
+            let available = Set(sections.flatMap { $0.rows.map(\.id) })
+            selection.formIntersection(available)
+            emptyMessage = snapshot.emptyReason.map(Self.emptyMessage(for:))
+        }
     }
 
     func toggle(_ taskID: TaskID) {
-        fatalError("Iteration 2 stub")
+        if selection.contains(taskID) {
+            selection.remove(taskID)
+        } else {
+            selection.insert(taskID)
+        }
     }
 
+    /// Changes the destination only; the selection is kept (SP UX 4.2). Ignored with a fixed slot.
     func setSlot(_ slot: SprintSlot) {
-        fatalError("Iteration 2 stub")
+        guard fixedSlot == nil else { return }
+        self.slot = slot
     }
 
     /// One call for every selected task; on success calls `onAdded(count)` if set, then finishes.
     func add() async {
-        fatalError("Iteration 2 stub")
+        guard isAddEnabled else { return }
+        let ids = sections.flatMap { $0.rows.map(\.id) }.filter(selection.contains)
+        isAdding = true
+        defer { isAdding = false }
+        do {
+            try await interactor.addToSprint(ids, slot: slot)
+            announcement = Self.addedAnnouncement(count: ids.count, slot: slot)
+            onAdded?(ids.count)
+            didFinish = true
+        } catch is PersistenceError {
+            alert = Self.saveErrorAlert
+        } catch {
+            // TaskActionError: silent; the list already shows the truth.
+        }
     }
 
     /// "Cancel" (and Back in the planning variant): closes, nothing is added.
     func cancel() {
-        fatalError("Iteration 2 stub")
+        didFinish = true
     }
 
     /// Calls `closeFlow`.
     func close() {
-        fatalError("Iteration 2 stub")
+        closeFlow?()
     }
 
     func retryAfterAlert() async {
-        fatalError("Iteration 2 stub")
+        alert = nil
+        await add()
     }
 
     func dismissAlert() {
-        fatalError("Iteration 2 stub")
+        alert = nil
     }
 }

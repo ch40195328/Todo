@@ -41,6 +41,12 @@ enum SprintRowDisplayMapper {
         )
     }
 
+    /// A `.picker` row. Picker rows never depend on today (Expired tasks are never candidates, and
+    /// `PullCandidatesSnapshot` carries no day), so the shared mapper gets a fixed reference day.
+    static func pickerDisplay(for placedTask: PlacedTask, locale: Locale) -> TaskRowDisplay {
+        display(for: placedTask, today: CalendarDay(dayNumber: 0), context: .picker, locale: locale)
+    }
+
     /// "Carried once", "Carried 2 times"; nil when never carried.
     static func carriedDescription(_ count: Int) -> String? {
         switch count {
