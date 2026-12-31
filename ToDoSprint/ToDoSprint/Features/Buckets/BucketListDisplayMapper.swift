@@ -56,10 +56,13 @@ enum BucketListDisplayMapper {
             message = "This deletes its \(count) tasks, including any in your sprint."
             confirmTitle = "Delete Bucket and \(count) Tasks"
         }
+        let fullMessage = summary.doneInSprintCount > 0
+            ? "\(message) Its done tasks leave your sprint's Done section."
+            : message
         return BucketDeletionPrompt(
             bucketID: bucketID,
             title: "Delete “\(summary.bucketName)”?",
-            message: message,
+            message: fullMessage,
             confirmTitle: confirmTitle
         )
     }

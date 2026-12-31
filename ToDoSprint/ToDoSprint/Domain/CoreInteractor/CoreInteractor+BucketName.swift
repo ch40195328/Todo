@@ -8,6 +8,8 @@ extension CoreInteractor: BucketNameInteractor {
         let normalized = try BucketNamePolicy.validate(name, existing: existing, excluding: nil).get()
         let bucket = Bucket(id: BucketID(rawValue: UUID()), name: normalized, createdAt: dayManager.now())
         try await bucketManager.insert(bucket)
+        await recordDataChange()
+        await endUndoBarsForReusedName(normalized)
         return bucket
     }
 
@@ -23,6 +25,15 @@ extension CoreInteractor: BucketNameInteractor {
         guard normalized != bucket.name else { return bucket }
         try await bucketManager.rename(bucketID, to: normalized)
         bucket.name = normalized
+        await recordDataChange()
+        await endUndoBarsForReusedName(normalized)
         return bucket
+    }
+
+    /// A name taken while a deleted bucket of that name can still be undone ends that undo, so undo can
+    /// never create two buckets with one name (DECISIONS 2026-12-28, BT TSD 5.5).
+    private func endUndoBarsForReusedName(_ name: String) async {
+        let bars = await transientBarManager.bars()
+        await endBars(UndoInvalidationPolicy.barsEndedByBucketName(bars: bars, name: name))
     }
 }
