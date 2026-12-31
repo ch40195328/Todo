@@ -1,7 +1,7 @@
 import Foundation
 
-/// Root route, launch and day changes. TSD SP 7 / BT 7 `AppLaunchInteractor`, iteration 1 subset
-/// (the wrap-up card and the day-evaluation issue members come later).
+/// Root route, launch and day changes. TSD SP 7 / BT 7 `AppLaunchInteractor`, iteration 3 subset
+/// (the wrap-up card member comes later).
 @MainActor
 protocol AppLaunchInteractor {
     /// Seeds the Inbox once (BT AC-17, AC-31), then the day evaluation. Throws
@@ -12,6 +12,12 @@ protocol AppLaunchInteractor {
     func appRouteUpdates() -> AsyncStream<AppRoute>
     /// The scene became active: re-reads the day (SP AC-54).
     func appDidBecomeActive() async
-    /// Follows `dayUpdates()`; runs until cancelled (SP AC-55).
+    /// Follows `dayUpdates()` and runs `evaluateDay()` for each day; runs until cancelled (SP AC-55).
     func observeDayChanges() async
+    /// EX 3.11 (EX AC-52): the current issue, then on change; nil when there is none.
+    func dayEvaluationIssueUpdates() -> AsyncStream<DayEvaluationIssue?>
+    /// "Try Again" on the issue alert: never throws; runs `evaluateDay()`. Not a data change.
+    func retryDayEvaluation() async
+    /// "OK" on the issue alert: sets the issue to nil; the next trigger retries. Not a data change.
+    func dismissDayEvaluationIssue() async
 }

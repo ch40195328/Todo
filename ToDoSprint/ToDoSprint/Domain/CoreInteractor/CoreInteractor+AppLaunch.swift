@@ -31,4 +31,19 @@ extension CoreInteractor: AppLaunchInteractor {
     func observeDayChanges() async {
         for await _ in dayManager.dayUpdates() {}
     }
+
+    /// EX 3.11: `dayManager.evaluationIssueUpdates()`. Track A.
+    func dayEvaluationIssueUpdates() -> AsyncStream<DayEvaluationIssue?> {
+        fatalError("Iteration 3 stub")
+    }
+
+    /// `evaluateDay()`; never throws, not a data change (SP TSD 5.2). Track A.
+    func retryDayEvaluation() async {
+        fatalError("Iteration 3 stub")
+    }
+
+    /// `dayManager.setEvaluationIssue(nil)`; not a data change. Track A.
+    func dismissDayEvaluationIssue() async {
+        fatalError("Iteration 3 stub")
+    }
 }
