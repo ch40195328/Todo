@@ -58,7 +58,10 @@ struct TaskEditorPrompts: ViewModifier {
                 presenting: viewModel.discardPrompt
             ) { prompt in
                 Button(prompt.discardTitle, role: .destructive) { viewModel.confirmDiscard() }
-                Button(prompt.keepEditingTitle, role: .cancel) { viewModel.keepEditing() }
+                // No `.cancel` role: iOS 26 shows the dialog as a popover and drops a cancel-role button
+                // (only a "dismiss popup" region stays), so "Keep Editing" would not be visible (O-7).
+                // Tapping outside still ends the prompt through the binding, which also calls keepEditing().
+                Button(prompt.keepEditingTitle) { viewModel.keepEditing() }
             }
     }
 }
