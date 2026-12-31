@@ -124,7 +124,7 @@ final class CoreInteractorExpiredListTests: XCTestCase {
         var dentistExpired = X.callDentist
         dentistExpired.expiredOn = X.tomorrow
 
-        graph.days.setToday(fri11Jan)
+        graph.passMidnight(to: fri11Jan)
         graph.tasks.setTasks([X.submitExpenses, dentistExpired])
 
         let value = await snapshot(of: recorder) { $0.today == fri11Jan && $0.items.count == 2 }
@@ -158,9 +158,9 @@ final class CoreInteractorExpiredListTests: XCTestCase {
         defer { recorder.cancel() }
         _ = await latest(recorder)
 
-        graph.days.setToday(X.tomorrow)
-        graph.days.setToday(X.fri18Jan)
-        _ = await snapshot(of: recorder) { $0.today == X.fri18Jan }
+        graph.passMidnight(to: X.tomorrow)
+        graph.passMidnight(to: Fixtures.day(2030, 1, 11))
+        _ = await snapshot(of: recorder) { $0.today == Fixtures.day(2030, 1, 11) }
 
         XCTAssertEqual(graph.tasks.calls, [])
         XCTAssertEqual(Set(graph.tasks.storedTasks), [X.submitExpenses, X.payInvoice])

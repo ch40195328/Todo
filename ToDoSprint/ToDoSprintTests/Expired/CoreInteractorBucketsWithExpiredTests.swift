@@ -79,7 +79,7 @@ final class CoreInteractorBucketsWithExpiredTests: XCTestCase {
         var dentistExpired = X.callDentist
         dentistExpired.expiredOn = X.tomorrow
 
-        graph.days.setToday(Fixtures.day(2030, 1, 11))
+        graph.passMidnight(to: Fixtures.day(2030, 1, 11))
         graph.tasks.setTasks([dentistExpired])
 
         _ = await waitUntil { recorder.values.last?.expiredTaskCount == 1 }

@@ -149,3 +149,13 @@ func assertThrowsForExpired<E: Error & Equatable>(
         XCTFail("expected \(expected), got \(error)", file: file, line: line)
     }
 }
+
+extension ExpiredGraph {
+    /// A day change inside sprint 1 (up to Sat 12 Jan) after the day evaluation has run for it: the
+    /// schedule is evaluated through `day` first (the evaluation writes the schedule before tasks,
+    /// SP TSD 5.4), then today becomes `day`.
+    func passMidnight(to day: CalendarDay) {
+        sprints.setSchedule(Fixtures.scheduleSprintOne(evaluatedThrough: day))
+        days.setToday(day)
+    }
+}

@@ -57,14 +57,14 @@ final class CoreInteractorTaskEditorExpiredTests: XCTestCase {
         // Given Call dentist's editor is open on Thu 10 Jan;
         // When midnight passes and the evaluation writes it into Expired (expiredOn Thu 10 Jan, today Fri 11 Jan);
         // Then the editor stream emits isExpired true with overdue 1 day.
-        let graph = X.makeGraph(tasks: [X.callDentist], today: X.tomorrow)
+        let graph = X.makeGraph(tasks: [X.callDentist], schedule: Fixtures.scheduleSprintOne(evaluatedThrough: X.tomorrow), today: X.tomorrow)
         let recorder = StreamRecorder(graph.interactor.taskEditorUpdates(for: X.callDentist.id))
         defer { recorder.cancel() }
         _ = await recorder.waitForValues(1)
         var dentistExpired = X.callDentist
         dentistExpired.expiredOn = X.tomorrow
 
-        graph.days.setToday(Fixtures.day(2030, 1, 11))
+        graph.passMidnight(to: Fixtures.day(2030, 1, 11))
         graph.tasks.setTasks([dentistExpired])
 
         _ = await waitUntil { (recorder.values.last ?? nil)?.isExpired == true && (recorder.values.last ?? nil)?.today == Fixtures.day(2030, 1, 11) }

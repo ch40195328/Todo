@@ -334,7 +334,7 @@ final class CoreInteractorExtendTests: XCTestCase {
         defer { recorder.cancel() }
         _ = await recorder.waitForValues(1)
 
-        graph.days.setToday(X.tomorrow)
+        graph.passMidnight(to: X.tomorrow)
 
         _ = await waitUntil { recorder.values.last??.today == X.tomorrow }
         let value = recorder.values.last ?? nil
@@ -346,7 +346,7 @@ final class CoreInteractorExtendTests: XCTestCase {
         // Given the day became Thu 10 Jan while S-11 was open;
         // When "+1 day" is applied; Then the new deadline is Fri 11 Jan (from the new today).
         let graph = X.makeGraph(tasks: [X.submitExpenses], schedule: Fixtures.scheduleSprintOne(evaluatedThrough: X.tomorrow))
-        graph.days.setToday(X.tomorrow)
+        graph.passMidnight(to: X.tomorrow)
 
         try await graph.interactor.extend(X.submitExpenses.id, with: .dated(.firm, .plusOneDay))
 
