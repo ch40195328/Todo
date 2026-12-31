@@ -39,6 +39,9 @@ final class ExpiredListViewModel {
     /// "Submit expenses, marked done"; the View posts it.
     private(set) var announcement: String? = nil
 
+    /// The call O-5 "Try Again" repeats.
+    @ObservationIgnored private var retry: (@MainActor () async -> Void)?
+
     private let interactor: any ExpiredListInteractor
     /// Formats the dates; tests pass en_GB.
     let locale: Locale
@@ -50,41 +53,87 @@ final class ExpiredListViewModel {
 
     /// Follows `expiredListUpdates()`; an empty snapshot sets `.emptied`.
     func load() async {
-        fatalError("Iteration 3 stub")
+        for await snapshot in interactor.expiredListUpdates() {
+            let next: State = snapshot.items.isEmpty
+                ? .emptied
+                : .rows(snapshot.items.map {
+                    ExpiredTaskRowDisplayMapper.display(for: $0, today: snapshot.today, locale: locale)
+                })
+            if state != next { state = next }
+        }
     }
 
     /// `PersistenceError` -> `alert`; `TaskActionError.taskNotFound` -> silent.
     func markDone(_ taskID: TaskID) async {
-        fatalError("Iteration 3 stub")
+        let title = rowTitle(taskID)
+        let succeeded = await perform(taskID, retrying: { [weak self] in await self?.markDone(taskID) }) {
+            try await $0.markDone(taskID)
+        }
+        if succeeded, let title { announcement = "\(title), marked done" }
     }
 
     /// No prompt (EX AC-11). Errors as `markDone(_:)`.
     func delete(_ taskID: TaskID) async {
-        fatalError("Iteration 3 stub")
+        _ = await perform(taskID, retrying: { [weak self] in await self?.delete(taskID) }) {
+            try await $0.deleteTask(taskID)
+        }
     }
 
     /// Presents S-11 as a sheet.
     func extend(_ taskID: TaskID) {
-        fatalError("Iteration 3 stub")
+        presented = .extend(taskID)
     }
 
     /// Presents S-12.
     func openDetails(_ taskID: TaskID) {
-        fatalError("Iteration 3 stub")
+        presented = .details(taskID)
     }
 
     /// O-5 "Try Again": repeats the failed call.
     func retryAfterAlert() async {
-        fatalError("Iteration 3 stub")
+        let action = retry
+        alert = nil
+        retry = nil
+        await action?()
     }
 
     /// O-5 "OK".
     func dismissAlert() {
-        fatalError("Iteration 3 stub")
+        alert = nil
+        retry = nil
     }
 
     /// The View posted `announcement`.
     func announcementPosted() {
-        fatalError("Iteration 3 stub")
+        announcement = nil
+    }
+
+    // MARK: - Private
+
+    /// True when the call succeeded. A task gone or no longer fitting is silent; a write failure shows
+    /// O-5 with a retry (EX AC-20). A row's buttons stay disabled while its call runs.
+    private func perform(
+        _ taskID: TaskID,
+        retrying action: @escaping @MainActor () async -> Void,
+        _ body: (any ExpiredListInteractor) async throws -> Void
+    ) async -> Bool {
+        guard !inFlight.contains(taskID) else { return false }
+        inFlight.insert(taskID)
+        defer { inFlight.remove(taskID) }
+        do {
+            try await body(interactor)
+            return true
+        } catch is TaskActionError {
+            return false
+        } catch {
+            retry = action
+            alert = SaveErrorAlert(title: "Couldn't save", message: "Nothing was changed. Try again.")
+            return false
+        }
+    }
+
+    private func rowTitle(_ taskID: TaskID) -> String? {
+        guard case .rows(let rows) = state else { return nil }
+        return rows.first { $0.id == taskID }?.title
     }
 }

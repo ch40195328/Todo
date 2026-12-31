@@ -21,6 +21,22 @@ struct ExpiredDetailsDisplay: Hashable, Sendable {
 /// Saved task + overdue age -> `ExpiredDetailsDisplay`. Pure. Track B.
 enum ExpiredDetailsDisplayMapper {
     static func display(for placedTask: PlacedTask, overdue: OverdueAge, locale: Locale) -> ExpiredDetailsDisplay {
-        fatalError("Iteration 3 stub")
+        let task = placedTask.task
+        let kindText = TaskTextFormat.kindName(task.deadline.kind)
+        let day = task.deadline.day ?? task.expiredOn
+        let shortDate = day.map { DayFormatter.short($0, locale: locale) }
+        let longDate = day.map { DayFormatter.long($0, locale: locale) }
+        let overdueText = day.map { ExpiredTaskRowDisplayMapper.overdueText(overdue, deadlineDay: $0, locale: locale) }
+        let spokenOverdue = "due \(ExpiredTaskRowDisplayMapper.phrase(overdue, date: longDate ?? ""))"
+        return ExpiredDetailsDisplay(
+            deadlineRowTitle: "Deadline",
+            deadlineText: [kindText, shortDate].compactMap { $0 }.joined(separator: " · "),
+            overdueText: overdueText ?? "",
+            bucketRowTitle: "Bucket",
+            bucketText: placedTask.bucketName,
+            deadlineAccessibilityLabel: (["Deadline", kindText, longDate].compactMap { $0 } + [spokenOverdue])
+                .joined(separator: ", "),
+            bucketAccessibilityLabel: "Bucket, \(placedTask.bucketName)"
+        )
     }
 }

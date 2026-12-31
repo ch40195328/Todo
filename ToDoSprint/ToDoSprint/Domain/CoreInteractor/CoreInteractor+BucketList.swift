@@ -1,21 +1,26 @@
 import Foundation
 
 extension CoreInteractor: BucketListInteractor {
-    /// Buckets in creation order, each with its open task count, including tasks in a sprint
-    /// (APP-FLOW S-07), on every bucket or task change. Done tasks are not counted (AC-28).
+    /// Buckets in creation order, each with its open task count, including tasks in a sprint and not in
+    /// Expired (APP-FLOW S-07), and the Expired count from `expiredItems(...)` (0 hides the S-07 row,
+    /// EX AC-16, AC-24), on every bucket, task or day change (EX AC-44). Done tasks are not counted (AC-28).
     func bucketListUpdates() -> AsyncStream<BucketListSnapshot> {
-        Self.mergeLatest(bucketManager.bucketUpdates(), taskManager.taskUpdates()).compactMapDistinct { pair in
-            let (buckets, tasks) = pair
-            let openTasks = tasks.filter { $0.status == .open }
+        expiryInputs().compactMapDistinct { catalog, today in
+            let (buckets, tasks) = catalog
+            let openTasks = tasks.filter { $0.status == .open && !ExpiryPolicy.isInExpired($0) }
             let counts = Dictionary(grouping: openTasks, by: \.bucketID).mapValues(\.count)
-            return BucketListSnapshot(buckets: buckets.map { bucket in
-                BucketSummary(bucket: bucket, openTaskCount: counts[bucket.id] ?? 0)
-            })
+            return BucketListSnapshot(
+                expiredTaskCount: Self.expiredItems(tasks: tasks, buckets: buckets, today: today).count,
+                buckets: buckets.map { bucket in
+                    BucketSummary(bucket: bucket, openTaskCount: counts[bucket.id] ?? 0)
+                }
+            )
         }
     }
 
-    /// O-4 counts at this moment (AC-4, AC-34): open tasks, and done tasks in the Done section of the
-    /// active sprint. Throws `TaskActionError.bucketNotFound`, `PersistenceError`.
+    /// O-4 counts at this moment (AC-4, AC-34, EX AC-32): open tasks not in Expired, tasks in Expired, and
+    /// done tasks in the Done section of the active sprint. Throws `TaskActionError.bucketNotFound`,
+    /// `PersistenceError`.
     func deletionSummary(for bucketID: BucketID) async throws -> BucketDeletionSummary {
         let bucket = try await existingBucket(bucketID)
         let tasks = try await taskManager.tasks(inBucket: bucketID)
@@ -23,15 +28,17 @@ extension CoreInteractor: BucketListInteractor {
         let doneInSprint = tasks.filter {
             SprintPlacementPolicy.placement(of: $0, currentSprint: currentSprint) == .doneInThisSprint
         }
+        let expired = tasks.filter(ExpiryPolicy.isInExpired)
         return BucketDeletionSummary(
             bucketName: bucket.name,
-            openTaskCount: tasks.filter { $0.status == .open }.count,
+            openTaskCount: tasks.filter { $0.status == .open }.count - expired.count,
+            expiredTaskCount: expired.count,
             doneInSprintCount: doneInSprint.count
         )
     }
 
-    /// BT TSD 5.3 "Delete bucket" (AC-4, AC-33, AC-34, AC-51): snapshot the bucket, every task record of
-    /// it (any status, so Done-section entries go too) and whether it was the last used bucket; delete the
+    /// BT TSD 5.3 "Delete bucket" (AC-4, AC-33, AC-34, AC-51, EX AC-32, AC-50): snapshot the bucket, every
+    /// task record of it (any status, so Done-section entries and its tasks in Expired go too) and whether it was the last used bucket; delete the
     /// bucket, then its tasks. If the task delete fails, the bucket is restored (compensation) and the
     /// error is rethrown, so the user sees "Nothing was changed." and no bar is ended (BT TSD 9.3).
     /// Then the undo toasts of its tasks end (`UndoInvalidationPolicy`), `recordDataChange()`, and the

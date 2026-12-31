@@ -60,9 +60,13 @@ extension TaskEditorViewModel {
             : "Saved to the bucket. Add it to a sprint whenever you like."
     }
 
-    /// True when anything was typed or changed since opening (blocks swipe-to-dismiss, D-17 A).
+    /// True when anything was typed or changed since opening (blocks swipe-to-dismiss, D-17 A). In
+    /// `.expired` only the title and the effort count (EX TSD 8.3; APP-FLOW O-7).
     var hasUnsavedChanges: Bool {
         guard let baseline else { return false }
+        if isExpiredMode {
+            return title != baseline.title || effort != baseline.effort
+        }
         return currentFields != baseline
     }
 

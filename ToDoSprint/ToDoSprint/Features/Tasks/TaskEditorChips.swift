@@ -15,8 +15,11 @@ struct TaskEditorChips: View {
     @ViewBuilder
     private var chips: some View {
         effortChip
-        deadlineChip
-        if !viewModel.isNewBucketNameShown {
+        // S-12 shows the saved deadline and bucket as labelled rows instead (EX AC-40).
+        if viewModel.isDeadlineEditable {
+            deadlineChip
+        }
+        if viewModel.isBucketEditable, !viewModel.isNewBucketNameShown {
             bucketChip
         }
     }

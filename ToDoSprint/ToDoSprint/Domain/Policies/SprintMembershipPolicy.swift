@@ -8,9 +8,10 @@ enum PullOutcome: Hashable, Sendable {
     case unchanged
 }
 
-/// Joining and leaving a sprint. Pure. TSD SP 6.3, iteration 2 subset (no expiry guard yet).
+/// Joining and leaving a sprint. Pure. TSD SP 6.3.
 enum SprintMembershipPolicy {
-    /// done: `.doneCannotBePulled` (AC-17); same slot: `.unchanged` (AC-16); other slot:
+    /// done: `.doneCannotBePulled` (AC-17); in Expired: `.expiredCannotBePulled` (AC-37, EX AC-30);
+    /// same slot: `.unchanged` (AC-16); other slot:
     /// `.alreadyInSprint` (AC-44); `.none`: membership at `current.start` or `current.nextSprintStart`,
     /// carried count 0 (AC-14).
     static func pull(
@@ -19,6 +20,9 @@ enum SprintMembershipPolicy {
         slot: SprintSlot,
         schedule: SprintSchedule
     ) -> Result<PullOutcome, TaskActionError> {
+        if ExpiryPolicy.isInExpired(task) {
+            return .failure(.expiredCannotBePulled)
+        }
         switch (placement, slot) {
         case (.doneInThisSprint, _), (.completed, _):
             return .failure(.doneCannotBePulled)

@@ -62,6 +62,6 @@ enum EditorActionTable {
 
     /// In Expired: `[.extend, .markDone, .delete]`, Delete not destructive (EX TSD 8.3; EX AC-30). Track B.
     static func expiredActions() -> [EditorAction] {
-        fatalError("Iteration 3 stub")
+        [.extend, .markDone, .delete]
     }
 }

@@ -24,17 +24,44 @@ struct ExpiredTaskRowDisplay: Identifiable, Hashable, Sendable {
 /// `TaskRowDisplayMapper` with `.expired`. Pure. TSD EX 8.1. Track B.
 enum ExpiredTaskRowDisplayMapper {
     static func display(for item: ExpiredTaskItem, today: CalendarDay, locale: Locale) -> ExpiredTaskRowDisplay {
-        fatalError("Iteration 3 stub")
+        let placed = PlacedTask(task: item.task, placement: .none, bucketName: item.bucketName)
+        let row = TaskRowDisplayMapper.display(for: placed, today: today, context: .expired, locale: locale)
+        let deadlineDay = item.task.deadline.day ?? item.task.expiredOn ?? today
+        let spoken = overdueSpokenText(item.overdue, deadlineDay: deadlineDay, locale: locale)
+        let titlePrefix = "\(row.title). "
+        let details = row.accessibilityLabel.hasPrefix(titlePrefix)
+            ? String(row.accessibilityLabel.dropFirst(titlePrefix.count))
+            : row.accessibilityLabel
+        return ExpiredTaskRowDisplay(
+            id: row.id,
+            title: row.title,
+            overdueText: overdueText(item.overdue, deadlineDay: deadlineDay, locale: locale),
+            metaText: row.metaText,
+            accessibilityLabel: "\(titlePrefix)\(spoken). \(details)",
+            markDoneLabel: "Mark done, \(row.title)",
+            extendLabel: "Extend deadline, \(row.title)",
+            deleteLabel: "Delete, \(row.title)"
+        )
     }
 
     /// `.days(1)` "Due yesterday"; `.days(n)` "Due n days ago"; `.notCounted` "Due " + short date.
     /// Never "Due today" or a negative number. `deadlineDay` is the saved deadline day.
     static func overdueText(_ overdue: OverdueAge, deadlineDay: CalendarDay, locale: Locale) -> String {
-        fatalError("Iteration 3 stub")
+        "Due \(phrase(overdue, date: DayFormatter.short(deadlineDay, locale: locale)))"
     }
 
     /// The VoiceOver form: "Due 2 days ago", "Due yesterday", `.notCounted` "Due Monday 7 January".
     static func overdueSpokenText(_ overdue: OverdueAge, deadlineDay: CalendarDay, locale: Locale) -> String {
-        fatalError("Iteration 3 stub")
+        "Due \(phrase(overdue, date: DayFormatter.long(deadlineDay, locale: locale)))"
+    }
+
+    /// "yesterday", "3 days ago", or the date; whole days only. A count below 1 never reaches `.days`
+    /// (`ExpiryPolicy.overdueAge`); if it does, the date is shown.
+    static func phrase(_ overdue: OverdueAge, date: String) -> String {
+        switch overdue {
+        case .days(let count) where count == 1: "yesterday"
+        case .days(let count) where count > 1: "\(count) days ago"
+        case .days, .notCounted: date
+        }
     }
 }

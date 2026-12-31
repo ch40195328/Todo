@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The bars, bottom-aligned just above the tab bar: the O-2 offer on top, then "2 more", then the
+/// The bars, bottom-aligned just above the tab bar: the O-2 offer and the O-6 confirmation on top, then "2 more", then the
 /// toasts with the newest nearest the bottom bar (APP-FLOW O-1, O-2; D-12 A). Fades with Reduce Motion.
 struct TransientBarsStack: View {
     let viewModel: TransientBarsViewModel
@@ -14,6 +14,10 @@ struct TransientBarsStack: View {
             Spacer(minLength: 0)
             if let offer = viewModel.offer {
                 SprintOfferBarView(viewModel: viewModel, offer: offer)
+                    .transition(transition)
+            }
+            if let confirmation = viewModel.confirmation {
+                ExtendConfirmationBarView(viewModel: viewModel, confirmation: confirmation)
                     .transition(transition)
             }
             if viewModel.collapsedCount > 0 {
@@ -31,6 +35,7 @@ struct TransientBarsStack: View {
         .padding(.bottom, bottomBarClearance)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: viewModel.toasts)
         .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: viewModel.offer)
+        .animation(reduceMotion ? .easeInOut(duration: 0.2) : .snappy, value: viewModel.confirmation)
         .alert(
             viewModel.alert?.title ?? "",
             isPresented: Binding(

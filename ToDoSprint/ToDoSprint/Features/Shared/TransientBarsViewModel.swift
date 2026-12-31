@@ -1,8 +1,8 @@
 import Foundation
 import Observation
 
-/// The app-level overlay above the tab bar: undo toasts (O-1) and the offer (O-2). TSD BT 8.5,
-/// iteration 2 subset (no O-6). Holds no timers: bars disappear when the stream drops them.
+/// The app-level overlay above the tab bar: undo toasts (O-1), the offer (O-2) and the extend
+/// confirmation (O-6). TSD BT 8.5. Holds no timers: bars disappear when the stream drops them.
 @MainActor
 @Observable
 final class TransientBarsViewModel {
@@ -13,7 +13,7 @@ final class TransientBarsViewModel {
     /// "2 more" expands on tap.
     private(set) var isStackExpanded = false
     private(set) var offer: SprintOfferDisplay? = nil
-    /// O-6 (EX TSD 8.5). Stub step: declared, not yet set by `apply` (Track B).
+    /// O-6 (EX TSD 8.5): the newest extend confirmation, above live toasts.
     private(set) var confirmation: ExtendConfirmationDisplay? = nil
     /// A tapped Undo or Add is disabled until its call returns.
     private(set) var inFlight: Set<TransientBarID> = []
@@ -64,7 +64,7 @@ final class TransientBarsViewModel {
         }
     }
 
-    /// Swipe down on O-2.
+    /// Swipe down on O-2 or O-6.
     func dismiss(_ barID: TransientBarID) async {
         await interactor.dismissBar(barID)
     }
@@ -125,18 +125,24 @@ final class TransientBarsViewModel {
         if collapsedCount != nextCollapsed { collapsedCount = nextCollapsed }
         let nextOffer = TransientBarsDisplayMapper.offer(from: bars, locale: locale)
         if offer != nextOffer?.offer { offer = nextOffer?.offer }
+        let nextConfirmation = TransientBarsDisplayMapper.confirmation(from: bars, locale: locale)
+        if confirmation != nextConfirmation { confirmation = nextConfirmation }
         inFlight.formIntersection(bars.map(\.id))
-        announceNew(toasts: mapped.map(\.toast), offer: nextOffer, previous: previous)
+        announceNew(toasts: mapped.map(\.toast), offer: nextOffer, confirmation: nextConfirmation, previous: previous)
     }
 
-    /// The newest new bar is announced: the offer, or a toast with "Undo available".
+    /// The newest new bar is announced once: the offer, the O-6 confirmation (static text, no button),
+    /// or a toast with "Undo available".
     private func announceNew(
         toasts: [UndoToastDisplay],
         offer: (offer: SprintOfferDisplay, spoken: String)?,
+        confirmation: ExtendConfirmationDisplay?,
         previous: Set<TransientBarID>
     ) {
         if let offer, !previous.contains(offer.offer.id) {
             announcement = BarAnnouncement("\(offer.spoken) \(offerButtonTitle), button")
+        } else if let confirmation, !previous.contains(confirmation.id) {
+            announcement = BarAnnouncement(confirmation.accessibilityAnnouncement)
         } else if let toast = toasts.last(where: { !previous.contains($0.id) }),
                   let text = toast.accessibilityAnnouncement {
             announcement = BarAnnouncement("\(text). \(undoAvailableAnnouncement)")

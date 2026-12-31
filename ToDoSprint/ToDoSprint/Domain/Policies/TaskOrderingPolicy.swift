@@ -10,7 +10,13 @@ enum TaskOrderingPolicy {
     /// BT TSD 6.5 (SC TSD 13.1; EX AC-29): deadline day ascending (most overdue first), Someday last,
     /// Firm before Soft on the same day, then `createdAt` ascending, then `id`.
     static func deadlineOrderFirmFirst(_ tasks: [Task]) -> [Task] {
-        fatalError("Iteration 3 stub")
+        tasks.sorted { lhs, rhs in
+            if let left = lhs.deadline.day, let right = rhs.deadline.day, left == right,
+               lhs.deadline.kind != rhs.deadline.kind {
+                return lhs.deadline.kind == .firm
+            }
+            return isOrderedBefore(lhs, rhs)
+        }
     }
 
     private static func isOrderedBefore(_ lhs: Task, _ rhs: Task) -> Bool {
