@@ -19,17 +19,40 @@ enum SprintMembershipPolicy {
         slot: SprintSlot,
         schedule: SprintSchedule
     ) -> Result<PullOutcome, TaskActionError> {
-        fatalError("Iteration 2 stub")
+        switch (placement, slot) {
+        case (.doneInThisSprint, _), (.completed, _):
+            return .failure(.doneCannotBePulled)
+        case (.thisSprint, .thisSprint), (.nextSprint, .nextSprint):
+            return .success(.unchanged)
+        case (.thisSprint, .nextSprint), (.nextSprint, .thisSprint):
+            return .failure(.alreadyInSprint)
+        case (.none, _):
+            let current = schedule.currentSprint
+            let start = slot == .thisSprint ? current.start : current.nextSprintStart
+            var updated = task
+            updated.sprintMembership = SprintMembership(sprintStart: start, carriedCount: 0)
+            return .success(.updated(updated))
+        }
     }
 
     /// `.thisSprint`, `.nextSprint`: membership nil (count 0); anything else, `.doneInThisSprint`
     /// included: `.notInSprint` (AC-25, AC-65).
     static func sendBack(task: Task, placement: SprintPlacement) -> Result<Task, TaskActionError> {
-        fatalError("Iteration 2 stub")
+        switch placement {
+        case .thisSprint, .nextSprint:
+            var updated = task
+            updated.sprintMembership = nil
+            return .success(updated)
+        case .none, .doneInThisSprint, .completed:
+            return .failure(.notInSprint)
+        }
     }
 
     /// `.doneInThisSprint`: status `.open`, membership kept (AC-31); otherwise `.markNotDoneNotAllowed` (AC-48).
     static func markNotDone(task: Task, placement: SprintPlacement) -> Result<Task, TaskActionError> {
-        fatalError("Iteration 2 stub")
+        guard placement == .doneInThisSprint else { return .failure(.markNotDoneNotAllowed) }
+        var updated = task
+        updated.status = .open
+        return .success(updated)
     }
 }
