@@ -11,6 +11,19 @@ enum SprintRolloverPolicy {
     /// Unchanged: done tasks (AC-32), tasks with no membership (AC-15), tasks at or after `current.start`.
     /// Idempotent.
     static func normalize(_ task: Task, schedule: SprintSchedule) -> Task {
-        fatalError("Iteration 3 stub")
+        let currentStart = schedule.currentSprint.start
+        guard
+            task.status == .open,
+            task.expiredOn == nil,
+            let membership = task.sprintMembership,
+            membership.sprintStart < currentStart
+        else { return task }
+        let wasUnfinished = schedule.previousSprintStart.map { membership.sprintStart <= $0 } ?? false
+        var normalized = task
+        normalized.sprintMembership = SprintMembership(
+            sprintStart: currentStart,
+            carriedCount: membership.carriedCount + (wasUnfinished ? 1 : 0)
+        )
+        return normalized
     }
 }

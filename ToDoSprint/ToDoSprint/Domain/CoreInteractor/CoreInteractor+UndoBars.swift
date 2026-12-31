@@ -11,8 +11,10 @@ extension CoreInteractor: TransientBarsInteractor {
     /// BT TSD 5.4: peek (gone or not `.undo`: `UndoError.noLongerAvailable`), `UndoGuardPolicy`, `restore`,
     /// then dismiss the bar and `recordDataChange()` (tapping Undo is a data change, APP-FLOW O-1).
     /// A `PersistenceError` leaves the bar, so "Try Again" can call this again.
-    /// No day evaluation follows yet: it arrives with rollover and Expired (BT TSD 5.4.1).
+    /// The day is evaluated first (`ensureDayEvaluated()`), and again after the restore (`evaluateDay()`,
+    /// BT TSD 5.4.1), so a restored task lands where it belongs today (carried, moved or expired).
     func undo(_ barID: TransientBarID) async throws {
+        try await ensureDayEvaluated()
         guard let bar = await transientBarManager.bar(barID), case .undo(let payload) = bar.kind else {
             throw UndoError.noLongerAvailable
         }
@@ -29,6 +31,7 @@ extension CoreInteractor: TransientBarsInteractor {
         }
         await endBars([barID])
         await recordDataChange()
+        await evaluateDay()
     }
 
     /// Not a data change.

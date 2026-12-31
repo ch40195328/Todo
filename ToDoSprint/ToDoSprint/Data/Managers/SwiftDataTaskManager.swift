@@ -72,11 +72,6 @@ actor SwiftDataTaskManager: TaskManager {
         try save(context)
     }
 
-    /// SP TSD 4.4: one save for the replacements whose stored task equals `expected`; returns the skipped IDs.
-    func replaceIfUnchanged(_ replacements: [TaskReplacement]) async throws -> Set<TaskID> {
-        fatalError("Iteration 3 stub")
-    }
-
     /// One save; upsert with the same ids and createdAt; idempotent.
     func restore(_ tasks: [Task]) async throws {
         guard !tasks.isEmpty else { return }
@@ -98,15 +93,15 @@ actor SwiftDataTaskManager: TaskManager {
         try save(context)
     }
 
-    // MARK: - Private
+    // MARK: - Helpers (internal only for `SwiftDataTaskManager+Replace.swift`)
 
-    private func makeContext() throws -> ModelContext {
+    func makeContext() throws -> ModelContext {
         let context = ModelContext(try persistence.container())
         context.autosaveEnabled = false
         return context
     }
 
-    private func records(in context: ModelContext) throws -> [TaskRecord] {
+    func records(in context: ModelContext) throws -> [TaskRecord] {
         try fetch(FetchDescriptor<TaskRecord>(), in: context)
     }
 
@@ -125,7 +120,7 @@ actor SwiftDataTaskManager: TaskManager {
     }
 
     /// The first record per id (a duplicate, which no write path creates, is left untouched).
-    private func recordsByID(_ records: [TaskRecord]) -> [UUID: TaskRecord] {
+    func recordsByID(_ records: [TaskRecord]) -> [UUID: TaskRecord] {
         Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
@@ -136,7 +131,7 @@ actor SwiftDataTaskManager: TaskManager {
     }
 
     /// Saves, then sends the new task list to every subscriber.
-    private func save(_ context: ModelContext) throws {
+    func save(_ context: ModelContext) throws {
         do {
             try context.save()
         } catch {
@@ -150,7 +145,7 @@ actor SwiftDataTaskManager: TaskManager {
     }
 
     /// Records that fail to map are skipped and logged, never crash (TSD BT 3).
-    private func mapped(_ records: [TaskRecord]) -> [Task] {
+    func mapped(_ records: [TaskRecord]) -> [Task] {
         var tasks: [Task] = []
         for record in records {
             if let task = TaskRecordMapper.task(from: record) {
