@@ -24,12 +24,17 @@ enum TaskRecordMapper {
             sprintMembership: membership(sprintStartDayKey: record.sprintStartDayKey, carriedCount: record.carriedCount),
             expiredOn: expiredOn(dayKey: record.expiredDayKey, deadline: deadline),
             ignoredSprintOfferDays: Set(record.ignoredSprintOfferDayKeys.compactMap { DayKey.day(from: $0) }),
+            planningMemory: PlanningMemory(
+                skipped: days(from: record.planningSkippedDayKeys),
+                accepted: days(from: record.planningAcceptedDayKeys)
+            ),
             createdAt: record.createdAt
         )
     }
 
     /// Writes every field of `task`; Someday stores no day key (AC-10). A nil membership writes a nil
-    /// start key and a carried count of 0 (SP TSD 3, AC-49). Ignored offer days are written sorted.
+    /// start key and a carried count of 0 (SP TSD 3, AC-49). Ignored offer days and planning memory keys
+    /// are written sorted.
     static func write(_ task: Task, to record: TaskRecord) {
         record.id = task.id.rawValue
         record.title = task.title
@@ -42,7 +47,14 @@ enum TaskRecordMapper {
         record.carriedCount = task.sprintMembership?.carriedCount ?? 0
         record.expiredDayKey = task.expiredOn.map(DayKey.key(for:))
         record.ignoredSprintOfferDayKeys = task.ignoredSprintOfferDays.map(DayKey.key(for:)).sorted()
+        record.planningSkippedDayKeys = task.planningMemory.skipped.map(DayKey.key(for:)).sorted()
+        record.planningAcceptedDayKeys = task.planningMemory.accepted.map(DayKey.key(for:)).sorted()
         record.createdAt = task.createdAt
+    }
+
+    /// Planning memory keys (PL TSD 4); a key that is not a real day is dropped.
+    private static func days(from keys: [Int]) -> Set<CalendarDay> {
+        Set(keys.compactMap { DayKey.day(from: $0) })
     }
 
     private static let logger = Logger(subsystem: "TodoSprint", category: "TaskRecordMapper")
