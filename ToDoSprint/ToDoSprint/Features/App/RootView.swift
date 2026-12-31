@@ -10,17 +10,20 @@ struct RootView: View {
     private let onboarding: @MainActor () -> AnyView
     private let mySprint: @MainActor () -> AnyView
     private let myBuckets: @MainActor () -> AnyView
+    private let transientBars: @MainActor () -> AnyView
 
     init(
         viewModel: RootViewModel,
         onboarding: @escaping @MainActor () -> AnyView,
         mySprint: @escaping @MainActor () -> AnyView,
-        myBuckets: @escaping @MainActor () -> AnyView
+        myBuckets: @escaping @MainActor () -> AnyView,
+        transientBars: @escaping @MainActor () -> AnyView
     ) {
         _viewModel = State(initialValue: viewModel)
         self.onboarding = onboarding
         self.mySprint = mySprint
         self.myBuckets = myBuckets
+        self.transientBars = transientBars
     }
 
     var body: some View {
@@ -31,7 +34,9 @@ struct RootView: View {
             case .onboarding:
                 onboarding().transition(.opacity)
             case .main:
-                MainTabsView(mySprint: mySprint, myBuckets: myBuckets).transition(.opacity)
+                MainTabsView(mySprint: mySprint, myBuckets: myBuckets)
+                    .overlay(alignment: .bottom) { transientBars() }
+                    .transition(.opacity)
             }
         }
         .animation(.default, value: viewModel.route)

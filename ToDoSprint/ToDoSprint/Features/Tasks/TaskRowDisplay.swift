@@ -1,12 +1,13 @@
 import Foundation
 
-/// Where a task row is shown. TSD BT 8.0, iteration 1 subset.
+/// Where a task row is shown. TSD BT 8.0, iteration 2 subset (no sprint check, no Expired).
 enum TaskRowContext: Hashable, Sendable {
     case myBuckets
+    case mySprint
+    case picker
 }
 
-/// One task row, identical in every list (AC-26). TSD BT 8.0, iteration 1 subset (no badge,
-/// carried marker or row actions).
+/// One task row, identical in every list (AC-26). TSD BT 8.0, iteration 2 subset.
 struct TaskRowDisplay: Identifiable, Hashable, Sendable {
     let id: TaskID
     /// Never truncated by the View.
@@ -17,15 +18,27 @@ struct TaskRowDisplay: Identifiable, Hashable, Sendable {
     let deadlineText: String?
     /// "Firm" or nil (AC-26).
     let firmLabel: String?
-    /// The BT UX 2 meta line: "2h · Firm · Due Thu 10 Jan", "1h · Someday".
+    /// The BT UX 2 meta line: "2h · Firm · Due Thu 10 Jan", "1h · Someday"; My Sprint and the picker
+    /// add the bucket name (SP UX 3.3, 4.1).
     let metaText: String
+    /// "This sprint" | "Next sprint" | nil; `.myBuckets` only (AC-29, AC-37).
+    let badgeText: String?
+    /// "Carried once" | "Carried 2 times" | nil; `.mySprint` only, when `carriedCount > 0` (SP AC-40).
+    let carriedText: String?
+    /// `.myBuckets`: placement `.none` or `.thisSprint`; `.mySprint`: `.thisSprint`; `.picker`: false.
+    /// Never for `.nextSprint` (AC-42, SP AC-52).
+    let canMarkDone: Bool
+    /// `.mySprint` and `.doneInThisSprint` only.
+    let canMarkNotDone: Bool
+    /// `.myBuckets` and placement `.none` only (AC-38).
+    let canAddToSprint: Bool
     /// "Call bank. 2 hours, Firm, due Thursday 10 January."
     let accessibilityLabel: String
 }
 
 /// Pure mapper from a placed task to its row. TSD BT 8.0.
-/// Iteration 1: `today` is not used yet (no expiry or sprint wording); the `.myBuckets` meta line
-/// leaves out the bucket name (BT UX 2 item 3).
+/// Iteration 2 stub: every context is mapped as `.myBuckets` was in iteration 1, with no badge, no
+/// carried text and no row actions; Track 1 fills the context table (BT TSD 8.0).
 enum TaskRowDisplayMapper {
     static func display(
         for placedTask: PlacedTask,
@@ -54,6 +67,11 @@ enum TaskRowDisplayMapper {
             deadlineText: deadlineText,
             firmLabel: task.deadline.kind == .firm ? "Firm" : nil,
             metaText: meta.joined(separator: " · "),
+            badgeText: nil,
+            carriedText: nil,
+            canMarkDone: false,
+            canMarkNotDone: false,
+            canAddToSprint: false,
             accessibilityLabel: accessibilityLabel
         )
     }

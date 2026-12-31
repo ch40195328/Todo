@@ -1,12 +1,23 @@
 import SwiftUI
 
-/// S-02: large title "My Sprint", the header section and the empty state.
+/// S-02: large title "My Sprint", the header section and the content. The sheets come in as builder
+/// closures (PATTERNS 7); they run inside `body` and must not do real work.
+/// Iteration 2 stub: still the iteration 0 layout (header and full-empty state); Track 2 adds the
+/// sections, rows, toolbar and sheets.
 struct MySprintView: View {
     /// Owned as state so a rebuilt View keeps its loaded display.
     @State private var viewModel: MySprintViewModel
+    private let taskEditor: @MainActor (TaskEditorLaunch) -> AnyView
+    private let addTasks: @MainActor () -> AnyView
 
-    init(viewModel: MySprintViewModel) {
+    init(
+        viewModel: MySprintViewModel,
+        taskEditor: @escaping @MainActor (TaskEditorLaunch) -> AnyView,
+        addTasks: @escaping @MainActor () -> AnyView
+    ) {
         _viewModel = State(initialValue: viewModel)
+        self.taskEditor = taskEditor
+        self.addTasks = addTasks
     }
 
     var body: some View {
@@ -30,7 +41,7 @@ struct MySprintView: View {
     }
 }
 
-/// The inset grouped list: the header as its first, non-interactive section, then the empty state.
+/// The inset grouped list: the header as its first, non-interactive section, then the content.
 private struct MySprintListView: View {
     let display: MySprintDisplay
     let emptyStateSymbol: String
@@ -49,15 +60,17 @@ private struct MySprintListView: View {
                     .accessibilityIdentifier("mySprint.header")
                     .accessibilityFocused($isHeaderFocused)
             }
-            Section {
-                ContentUnavailableView {
-                    Label(display.emptyState.title, systemImage: emptyStateSymbol)
-                } description: {
-                    Text(display.emptyState.message)
+            if case .fullEmpty(let emptyState, _) = display.content {
+                Section {
+                    ContentUnavailableView {
+                        Label(emptyState.title, systemImage: emptyStateSymbol)
+                    } description: {
+                        Text(emptyState.message)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                    .accessibilityIdentifier("mySprint.emptyState")
                 }
-                .frame(maxWidth: .infinity)
-                .listRowBackground(Color.clear)
-                .accessibilityIdentifier("mySprint.emptyState")
             }
         }
         .listStyle(.insetGrouped)

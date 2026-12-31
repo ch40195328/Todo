@@ -1,8 +1,9 @@
 import Foundation
 
-/// Where the task editor was opened from (TSD BT 2). Iteration 1: My Buckets only;
-/// `.mySprint` is added with sprint membership.
+/// Where the task editor was opened from (TSD BT 2).
 enum TaskEditorOrigin: Hashable, Sendable {
+    /// SP TSD 5.5: lands in the active sprint, no offer.
+    case mySprint
     case myBuckets
     case bucketDetail(BucketID)
 }

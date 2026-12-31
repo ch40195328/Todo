@@ -11,6 +11,10 @@ enum AppComposer {
             sprintManager: SwiftDataSprintManager(persistence: persistence),
             bucketManager: SwiftDataBucketManager(persistence: persistence),
             taskManager: SwiftDataTaskManager(persistence: persistence),
+            transientBarManager: DefaultTransientBarManager(
+                clock: clock,
+                accessibility: SystemAccessibilityService()
+            ),
             dayManager: DefaultDayManager(clock: clock, timeChangeService: SystemTimeChangeService())
         )
     }
@@ -19,8 +23,14 @@ enum AppComposer {
     /// The closures run inside `body`; they only build Views.
     static func makeRootBuilder(core: CoreInteractor) -> RootBuilder {
         let onboarding = OnboardingBuilder(interactor: core)
-        let mySprint = MySprintBuilder(interactor: core)
         let taskEditor = TaskEditorBuilder(interactor: core)
+        let addTasksPicker = AddTasksPickerBuilder(interactor: core)
+        let transientBars = TransientBarsBuilder(interactor: core)
+        let mySprint = MySprintBuilder(
+            interactor: core,
+            taskEditor: { launch in AnyView(taskEditor.build(launch: launch)) },
+            addTasks: { AnyView(addTasksPicker.build()) }
+        )
         let bucketName = BucketNameBuilder(interactor: core)
         let bucketDetail = BucketDetailBuilder(
             interactor: core,
@@ -36,7 +46,8 @@ enum AppComposer {
             interactor: core,
             onboarding: { AnyView(onboarding.build()) },
             mySprint: { AnyView(mySprint.build()) },
-            myBuckets: { AnyView(bucketList.build()) }
+            myBuckets: { AnyView(bucketList.build()) },
+            transientBars: { AnyView(transientBars.build()) }
         )
     }
 }

@@ -117,6 +117,14 @@ final class FakeTaskManager: TaskManager {
         broadcast()
     }
 
+    /// Iteration 2 stub compile fix: updates each task in turn.
+    func update(_ tasks: [ToDoSprint.Task]) async throws {
+        for task in tasks { try await update(task) }
+    }
+
+    /// Iteration 2 stub compile fix: no-op.
+    func restore(_ tasks: [ToDoSprint.Task]) async throws {}
+
     // MARK: Private
 
     private func broadcast() {

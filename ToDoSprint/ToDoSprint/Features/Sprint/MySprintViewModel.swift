@@ -1,26 +1,7 @@
 import Foundation
 import Observation
 
-/// "Day 5 of 14, last day Sat 12 Jan". The header is list content and scrolls away (DS-1).
-struct HeaderDisplay: Hashable, Sendable {
-    let positionText: String
-    /// "Day 5 of 14, last day Saturday 12 January".
-    let accessibilityLabel: String
-}
-
-/// "Nothing in this sprint yet" / "Add the tasks you're committing to for this sprint."
-struct EmptyStateDisplay: Hashable, Sendable {
-    let title: String
-    let message: String
-}
-
-/// Iteration 0 subset of `MySprintDisplay`: the header and the full-empty state.
-struct MySprintDisplay: Hashable, Sendable {
-    let header: HeaderDisplay
-    let emptyState: EmptyStateDisplay
-}
-
-/// S-02. TSD SP 8.3 (iteration 0 subset).
+/// S-02. TSD SP 8.3, iteration 2 subset (no wrap-up card, planning or settings).
 @MainActor
 @Observable
 final class MySprintViewModel {
@@ -30,6 +11,12 @@ final class MySprintViewModel {
     }
 
     private(set) var state: State = .loading
+    /// The sheet; the View builds it through the builder closures.
+    var presented: MySprintSheet? = nil
+    /// A row's done button is disabled until its call returns (DS-3).
+    private(set) var inFlight: Set<TaskID> = []
+    /// O-5 action variant "Nothing was changed. Try again." with "Try Again" repeating the call.
+    private(set) var alert: SaveErrorAlert? = nil
 
     private let interactor: any MySprintInteractor
 
@@ -49,5 +36,45 @@ final class MySprintViewModel {
                 state = .loaded(display)
             }
         }
+    }
+
+    // MARK: - Intents (TSD SP 8.3)
+
+    /// This sprint row: `markDone`; Done row: `markNotDone` (AC-24, AC-31).
+    func toggleDone(_ taskID: TaskID) async {
+        fatalError("Iteration 2 stub")
+    }
+
+    /// Row tap: S-05 edit; changes nothing.
+    func openTask(_ taskID: TaskID) {
+        fatalError("Iteration 2 stub")
+    }
+
+    func sendBack(_ taskID: TaskID) async {
+        fatalError("Iteration 2 stub")
+    }
+
+    func delete(_ taskID: TaskID) async {
+        fatalError("Iteration 2 stub")
+    }
+
+    /// "+" and "New task": S-05 new, origin `.mySprint`.
+    func newTask() {
+        fatalError("Iteration 2 stub")
+    }
+
+    /// "Add existing tasks": S-04.
+    func addExisting() {
+        fatalError("Iteration 2 stub")
+    }
+
+    /// "Try Again" on O-5: repeats the failed call.
+    func retryAfterAlert() async {
+        fatalError("Iteration 2 stub")
+    }
+
+    /// "OK" on O-5.
+    func dismissAlert() {
+        fatalError("Iteration 2 stub")
     }
 }

@@ -19,11 +19,24 @@ struct OnboardingSnapshot: Hashable, Sendable {
     let options: [SprintLengthOption]
 }
 
-/// Iteration 0 subset: header data only. Later iterations add sections, effort and the card.
+/// S-02. TSD SP 2, iteration 2 subset: no `planningEntry`, no `wrapUpCard` (later iterations add them).
 struct MySprintSnapshot: Hashable, Sendable {
     let today: CalendarDay
     let sprint: Sprint
     let position: SprintPosition
+    /// Starts `sprint.nextSprintStart`, length `schedule.nextLength`.
+    let nextSprint: Sprint
+    /// Ordered (SP TSD 6.5).
+    let thisSprintTasks: [PlacedTask]
+    /// Ordered (SP TSD 6.5, AC-63).
+    let nextSprintTasks: [PlacedTask]
+    /// Ordered (SP TSD 6.5).
+    let doneTasks: [PlacedTask]
+    let effort: SprintEffortSummary
+    /// The Next sprint section header.
+    let nextSprintEffort: EffortTotal
+    /// "Add existing tasks" in the empty states (AC-18).
+    let hasPullCandidates: Bool
 }
 
 enum PersistenceError: Error, Equatable, Sendable {

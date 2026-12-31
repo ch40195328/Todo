@@ -33,7 +33,8 @@ extension CoreInteractor: TaskEditorInteractor {
             else { return .some(nil) }
             return TaskEditorSnapshot(
                 today: today,
-                placedTask: PlacedTask(task: task, bucketName: bucket.name),
+                // Iteration 2 stub: placed with `SprintPlacementPolicy` by the implementing track.
+                placedTask: PlacedTask(task: task, placement: .none, bucketName: bucket.name),
                 buckets: buckets
             )
         }
