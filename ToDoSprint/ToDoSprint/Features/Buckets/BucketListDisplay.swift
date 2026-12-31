@@ -1,12 +1,33 @@
 import Foundation
 
-/// S-07 display models. TSD BT 8.1, iteration 1 subset (no Expired row).
+/// S-07 display models. TSD BT 8.1.
 struct BucketListDisplay: Hashable, Sendable {
+    /// Laid out first (EX AC-38); nil when nothing is expired (EX AC-16).
+    let expiredRow: ExpiredRowDisplay?
     /// Creation order.
     let rows: [BucketRowDisplay]
     /// "Inbox is ready for your first task." when Inbox is the only bucket and no task exists (AC-17).
     let firstTaskInvitation: String?
+
+    /// `expiredRow` defaults to nil, so the iteration 1 and 2 call sites compile.
+    init(expiredRow: ExpiredRowDisplay? = nil, rows: [BucketRowDisplay], firstTaskInvitation: String?) {
+        self.expiredRow = expiredRow
+        self.rows = rows
+        self.firstTaskInvitation = firstTaskInvitation
+    }
 }
+
+/// The S-07 Expired row (BT TSD 8.1; EX UX 3): "Expired" with the system badge; no actions (EX AC-21).
+/// The Expired bucket is not a `Bucket` and has no `BucketID`.
+struct ExpiredRowDisplay: Hashable, Sendable {
+    /// 1 or more.
+    let countBadge: Int
+    /// "Expired, 4 tasks" / "Expired, 1 task".
+    let accessibilityLabel: String
+}
+
+/// The navigation value that pushes S-10 from the S-07 Expired row.
+struct ExpiredListDestination: Hashable, Sendable {}
 
 struct BucketRowDisplay: Identifiable, Hashable, Sendable {
     let id: BucketID

@@ -39,6 +39,9 @@ extension TaskEditorViewModel {
             _ = try await interactor.createTask(fields.draft, newBucketName: inlineBucketName, origin: origin)
         case .edit(let taskID):
             _ = try await interactor.updateTask(taskID, with: fields.draft)
+        case .expired:
+            // Title and effort only (EX TSD 5.8); Track B.
+            fatalError("Iteration 3 stub")
         }
     }
 

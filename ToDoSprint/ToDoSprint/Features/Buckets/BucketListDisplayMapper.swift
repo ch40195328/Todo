@@ -30,6 +30,12 @@ enum BucketListDisplayMapper {
         }
     }
 
+    /// The S-07 Expired row: nil at 0 (EX AC-16, AC-34), otherwise the badge and "Expired, 4 tasks" /
+    /// "Expired, 1 task" (EX AC-24). Track B.
+    static func expiredRow(count: Int) -> ExpiredRowDisplay? {
+        fatalError("Iteration 3 stub")
+    }
+
     /// "Inbox is ready for your first task." when Inbox is the only bucket and it has no tasks (AC-17;
     /// BT UX 3: "whenever Inbox is the only bucket and the app holds no tasks at all"). Inbox is the
     /// bucket named exactly `Bucket.inboxName`: a lone empty bucket with any other name, such as one made

@@ -65,6 +65,7 @@ extension TaskEditorViewModel {
         case .markNotDone: "Mark not done"
         case .addToSprint: AddToSprintDialogCopy.title
         case .sendBackToBucket: "Send back to bucket"
+        case .extend: fatalError("Iteration 3 stub")
         case .delete: "Delete"
         }
     }

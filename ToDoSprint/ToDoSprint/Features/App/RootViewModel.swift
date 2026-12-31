@@ -2,7 +2,7 @@ import Foundation
 import Observation
 
 /// Decides what the app shows: launching, onboarding, the main tabs or the launch alert.
-/// TSD SP 8.1, iteration 1 subset (no day-evaluation issue alert yet).
+/// TSD SP 8.1.
 @MainActor
 @Observable
 final class RootViewModel {
@@ -18,6 +18,11 @@ final class RootViewModel {
 
     /// Non-nil exactly in `.loadFailed`.
     private(set) var launchAlert: LaunchAlertDisplay? = nil
+
+    /// SP TSD 8.1, EX TSD 8.6 (O-5 evaluation variant): "Couldn't save" / "Some tasks couldn't be updated
+    /// for today. Try again.", "Try Again" and "OK", above any sheet. Set from
+    /// `dayEvaluationIssueUpdates()` (followed by `start()`). Track A.
+    private(set) var issueAlert: SaveErrorAlert? = nil
 
     private let interactor: any AppLaunchInteractor
 
@@ -53,6 +58,16 @@ final class RootViewModel {
     /// `scenePhase == .active`: forwards to `appDidBecomeActive()` (SP AC-54).
     func sceneBecameActive() async {
         await interactor.appDidBecomeActive()
+    }
+
+    /// Issue alert "Try Again": `retryDayEvaluation()`. Track A.
+    func retryDayEvaluation() async {
+        fatalError("Iteration 3 stub")
+    }
+
+    /// Issue alert "OK": `dismissDayEvaluationIssue()`. Track A.
+    func dismissDayEvaluationIssue() async {
+        fatalError("Iteration 3 stub")
     }
 
     private func observeDays() async {

@@ -26,6 +26,11 @@ enum TransientBarsDisplayMapper {
         return nil
     }
 
+    /// The newest O-6 bar: "Back in Work, due Wed 16 Jan." / "Back in Work, no deadline." Track B.
+    static func confirmation(from bars: [TransientBar], locale: Locale) -> ExtendConfirmationDisplay? {
+        fatalError("Iteration 3 stub")
+    }
+
     /// "Deleted “Call bank”"; "Deleted “Work”" / "… and 1 task" / "… and 5 tasks" (open tasks of the
     /// payload, as in O-4); "Marked done".
     static func message(for payload: UndoPayload) -> String {

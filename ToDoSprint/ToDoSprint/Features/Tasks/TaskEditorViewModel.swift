@@ -9,7 +9,8 @@ import Observation
 @MainActor
 @Observable
 final class TaskEditorViewModel {
-    let mode: TaskEditorMode
+    /// Changes once, from `.edit` to `.expired`, when the task expires while the sheet is open (BT AC-48).
+    private(set) var mode: TaskEditorMode
 
     // MARK: Draft fields (never cleared on a thrown error, AC-20)
 
@@ -50,6 +51,12 @@ final class TaskEditorViewModel {
     private(set) var closeAnnouncement: String? = nil
     /// Where the saved task sits (edit mode); drives `actions` (BT TSD 8.4).
     private(set) var placement: SprintPlacement? = nil
+    /// Expired mode (EX TSD 8.3): the saved task with its bucket name and its overdue age, from the
+    /// latest snapshot; they drive `expiredDetails`. Nil outside `.expired`.
+    private(set) var expiredTask: PlacedTask? = nil
+    private(set) var overdue: OverdueAge? = nil
+    /// Expired mode: S-11 is pushed inside the sheet ("Extend…").
+    var isExtendPresented = false
     /// The edit-mode command O-5 "Try Again" repeats; nil repeats the save.
     @ObservationIgnored private var pendingCommand: EditorCommand? = nil
 
@@ -81,7 +88,36 @@ final class TaskEditorViewModel {
                 guard let snapshot else { didClose = true; return }
                 apply(snapshot)
             }
+        case .expired:
+            // Track B: follow `taskEditorUpdates(for:)`; `isExpired == false` closes without O-7.
+            fatalError("Iteration 3 stub")
         }
+    }
+
+    // MARK: Expired mode (EX TSD 8.3; BT TSD 8.4). Track B.
+
+    /// The switch in place (BT AC-48, EX AC-48): mode `.edit` -> `.expired`; `title` and `effort` keep the
+    /// typed values; `deadlineKind`, `deadlineDay`, `bucketID` reset to the saved values; the deadline
+    /// section collapses; no announcement. Called from `apply(_:)` when a snapshot has `isExpired == true`.
+    func switchToExpired(with snapshot: TaskEditorSnapshot) {
+        fatalError("Iteration 3 stub")
+    }
+
+    /// `ExtendHost.beforeApply` for the pushed S-11: saves unsaved title and effort edits first; a
+    /// `TaskValidationError` sets the inline message and a `PersistenceError` shows O-5, and both are
+    /// rethrown so nothing is extended (EX TSD 8.4, 13 item 1).
+    func saveBeforeExtend() async throws {
+        fatalError("Iteration 3 stub")
+    }
+
+    /// "Extend…": pushes S-11 (`isExtendPresented`).
+    func openExtend() {
+        fatalError("Iteration 3 stub")
+    }
+
+    /// `ExtendHost.finish` for the pushed S-11: closes the S-12 sheet without O-7.
+    func extendFinished() {
+        fatalError("Iteration 3 stub")
     }
 
     func selectEffort(_ effort: Effort) {
