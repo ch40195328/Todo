@@ -54,11 +54,18 @@ final class BucketListViewModel {
         }
     }
 
-    /// Deletes the prompted bucket; on failure shows O-5 with a retry.
+    /// Deletes the prompted bucket; on failure shows O-5 with a retry. With no prompt showing
+    /// (already cancelled) nothing is deleted (AC-5).
     func confirmDelete() async {
         guard let prompt = deletionPrompt else { return }
-        deletionPrompt = nil
-        await delete(prompt.bucketID)
+        await confirmDelete(prompt.bucketID)
+    }
+
+    /// O-4 "Delete Bucket…": deletes the bucket the dialog presented. Takes the id from the dialog, so
+    /// it works whether or not the dialog's dismissal (`cancelDelete()`) ran first.
+    func confirmDelete(_ bucketID: BucketID) async {
+        if deletionPrompt?.bucketID == bucketID { deletionPrompt = nil }
+        await delete(bucketID)
     }
 
     /// Clears the prompt without calling anything (AC-5).
