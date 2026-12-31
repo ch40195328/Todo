@@ -1,10 +1,11 @@
 import Foundation
 
-/// Maps `TaskRecord` <-> `Task` for `SwiftDataTaskManager` (TSD BT 3).
+/// Maps `TaskRecord` <-> `Task` for `SwiftDataTaskManager` (TSD BT 3, SP TSD 3).
 /// Day keys are yyyymmdd (`DayKey`); no `Date` is stored for deadlines.
 enum TaskRecordMapper {
     /// Nil for a record that cannot map: unknown deadline kind, effort outside `Effort.allowedPoints`,
     /// a Firm or Soft deadline without a valid day key, or a missing bucket. The caller logs and skips it.
+    /// A day key in the ignored-offer list that is not a real day is dropped.
     static func task(from record: TaskRecord) -> Task? {
         guard
             let effort = Effort(points: record.effortPoints),
@@ -17,11 +18,15 @@ enum TaskRecordMapper {
             effort: effort,
             deadline: deadline,
             bucketID: BucketID(rawValue: bucketID),
+            status: status(doneDayKey: record.doneDayKey),
+            sprintMembership: membership(sprintStartDayKey: record.sprintStartDayKey, carriedCount: record.carriedCount),
+            ignoredSprintOfferDays: Set(record.ignoredSprintOfferDayKeys.compactMap { DayKey.day(from: $0) }),
             createdAt: record.createdAt
         )
     }
 
-    /// Writes every field of `task`; Someday stores no day key (AC-10).
+    /// Writes every field of `task`; Someday stores no day key (AC-10). A nil membership writes a nil
+    /// start key and a carried count of 0 (SP TSD 3, AC-49). Ignored offer days are written sorted.
     static func write(_ task: Task, to record: TaskRecord) {
         record.id = task.id.rawValue
         record.title = task.title
@@ -29,6 +34,10 @@ enum TaskRecordMapper {
         record.deadlineKindRaw = kindRaw(for: task.deadline.kind)
         record.deadlineDayKey = task.deadline.day.map(DayKey.key(for:))
         record.bucketID = task.bucketID.rawValue
+        record.doneDayKey = doneDayKey(for: task.status)
+        record.sprintStartDayKey = task.sprintMembership.map { DayKey.key(for: $0.sprintStart) }
+        record.carriedCount = task.sprintMembership?.carriedCount ?? 0
+        record.ignoredSprintOfferDayKeys = task.ignoredSprintOfferDays.map(DayKey.key(for:)).sorted()
         record.createdAt = task.createdAt
     }
 
@@ -51,5 +60,24 @@ enum TaskRecordMapper {
         case .soft: "soft"
         case .someday: "someday"
         }
+    }
+
+    /// A done key that is not a real day reads as open, so the task stays visible (never a crash).
+    private static func status(doneDayKey: Int?) -> TaskStatus {
+        guard let day = DayKey.day(from: doneDayKey) else { return .open }
+        return .done(on: day)
+    }
+
+    private static func doneDayKey(for status: TaskStatus) -> Int? {
+        switch status {
+        case .open: nil
+        case .done(let day): DayKey.key(for: day)
+        }
+    }
+
+    /// No start key, or one that is not a real day: in no sprint. A negative count reads as 0.
+    private static func membership(sprintStartDayKey: Int?, carriedCount: Int) -> SprintMembership? {
+        guard let start = DayKey.day(from: sprintStartDayKey) else { return nil }
+        return SprintMembership(sprintStart: start, carriedCount: max(carriedCount, 0))
     }
 }

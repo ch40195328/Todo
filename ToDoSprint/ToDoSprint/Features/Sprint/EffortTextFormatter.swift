@@ -5,26 +5,30 @@ import Foundation
 enum EffortTextFormatter {
     /// "18h", "12h+".
     static func total(_ total: EffortTotal) -> String {
-        fatalError("Iteration 2 stub")
+        "\(total.hours)h\(total.includesOpenEnded ? "+" : "")"
     }
 
     /// The done part: "9", "10+".
     static func done(_ done: EffortTotal) -> String {
-        fatalError("Iteration 2 stub")
+        "\(done.hours)\(done.includesOpenEnded ? "+" : "")"
     }
 
     /// "9 of 18h done".
     static func summary(_ summary: SprintEffortSummary) -> String {
-        fatalError("Iteration 2 stub")
+        "\(done(summary.done)) of \(total(summary.total)) done"
     }
 
     /// "9 of 18 hours done", "10 plus of 12 plus hours done".
     static func spokenSummary(_ summary: SprintEffortSummary) -> String {
-        fatalError("Iteration 2 stub")
+        let donePart = "\(summary.done.hours)\(summary.done.includesOpenEnded ? " plus" : "")"
+        return "\(donePart) of \(spokenTotal(summary.total)) done"
     }
 
-    /// "6 hours", "11 plus hours".
+    /// "6 hours", "11 plus hours", "1 hour".
     static func spokenTotal(_ total: EffortTotal) -> String {
-        fatalError("Iteration 2 stub")
+        if total.includesOpenEnded {
+            return "\(total.hours) plus hours"
+        }
+        return total.hours == 1 ? "1 hour" : "\(total.hours) hours"
     }
 }

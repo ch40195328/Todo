@@ -60,13 +60,27 @@ actor SwiftDataTaskManager: TaskManager {
     }
 
     /// One save, all or none. Throws `TaskActionError.taskNotFound` when an id has no record.
+    /// Nothing is written when an id is missing; an empty list writes nothing.
     func update(_ tasks: [Task]) async throws {
-        fatalError("Iteration 2 stub")
+        guard !tasks.isEmpty else { return }
+        let context = try makeContext()
+        let byID = recordsByID(try records(in: context))
+        guard tasks.allSatisfy({ byID[$0.id.rawValue] != nil }) else { throw TaskActionError.taskNotFound }
+        for task in tasks {
+            if let record = byID[task.id.rawValue] { TaskRecordMapper.write(task, to: record) }
+        }
+        try save(context)
     }
 
     /// One save; upsert with the same ids and createdAt; idempotent.
     func restore(_ tasks: [Task]) async throws {
-        fatalError("Iteration 2 stub")
+        guard !tasks.isEmpty else { return }
+        let context = try makeContext()
+        let byID = recordsByID(try records(in: context))
+        for task in tasks {
+            TaskRecordMapper.write(task, to: byID[task.id.rawValue] ?? insertRecord(in: context))
+        }
+        try save(context)
     }
 
     /// One save; unknown ids are ignored.
@@ -103,6 +117,11 @@ actor SwiftDataTaskManager: TaskManager {
             logger.error("Reading tasks failed: \(error.localizedDescription, privacy: .public)")
             throw PersistenceError.loadFailed
         }
+    }
+
+    /// The first record per id (a duplicate, which no write path creates, is left untouched).
+    private func recordsByID(_ records: [TaskRecord]) -> [UUID: TaskRecord] {
+        Dictionary(records.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
     }
 
     private func insertRecord(in context: ModelContext) -> TaskRecord {

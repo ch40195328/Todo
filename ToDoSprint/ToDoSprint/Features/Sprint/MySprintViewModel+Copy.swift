@@ -1,6 +1,6 @@
 import Foundation
 
-/// Fixed S-02 copy (SP UX 3.1, 3.3 to 3.6).
+/// Fixed S-02 copy (SP UX 3.1, 3.3 to 3.6) and the per-row texts.
 extension MySprintViewModel {
     var title: String { "My Sprint" }
 
@@ -23,4 +23,30 @@ extension MySprintViewModel {
 
     var alertRetryTitle: String { "Try Again" }
     var alertDismissTitle: String { "OK" }
+
+    /// The done button label: "Mark done, Call bank" / "Mark not done, Call bank" (SP UX 3.3, 3.5).
+    func doneButtonLabel(for row: TaskRowDisplay) -> String {
+        "\(row.canMarkNotDone ? markNotDoneActionTitle : markDoneActionTitle), \(row.title)"
+    }
+
+    /// What the task editor opens with for a sheet; nil for the picker.
+    func editorLaunch(for sheet: MySprintSheet) -> TaskEditorLaunch? {
+        switch sheet {
+        case .newTask: TaskEditorLaunch(mode: .new(.mySprint))
+        case .editTask(let taskID): TaskEditorLaunch(mode: .edit(taskID))
+        case .addTasks: nil
+        }
+    }
+
+    /// O-5, action variant (APP-FLOW O-5).
+    static let saveErrorAlert = SaveErrorAlert(title: "Couldn't save", message: "Nothing was changed. Try again.")
+
+    static func markedDoneText(_ placed: PlacedTask) -> String { "\(placed.task.title), marked done" }
+    static func markedNotDoneText(_ placed: PlacedTask) -> String { "\(placed.task.title), marked not done" }
+    static func sentBackText(_ placed: PlacedTask) -> String { "\(placed.task.title), sent back to \(placed.bucketName)" }
+
+    /// A This sprint or Next sprint row (the rows that can be sent back, AC-65).
+    static func sprintRow(_ taskID: TaskID, in snapshot: MySprintSnapshot) -> PlacedTask? {
+        (snapshot.thisSprintTasks + snapshot.nextSprintTasks).first { $0.task.id == taskID }
+    }
 }
