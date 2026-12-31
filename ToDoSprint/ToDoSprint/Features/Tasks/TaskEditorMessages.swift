@@ -30,15 +30,3 @@ struct TaskEditorMessages: Equatable {
         self.deadline = deadline
     }
 }
-
-extension TaskEditorViewModel {
-    /// The S-09 wording, for the inline bucket name (AC-30).
-    static func message(for error: BucketNameError) -> String {
-        switch error {
-        case .empty: "Add a name."
-        case .tooLong(let limit): "Names can be up to \(limit) characters."
-        case .reserved: "“\(Bucket.reservedName)” is used by the app. Pick another name."
-        case .duplicate(let existingName): "You already have a bucket called “\(existingName)”."
-        }
-    }
-}

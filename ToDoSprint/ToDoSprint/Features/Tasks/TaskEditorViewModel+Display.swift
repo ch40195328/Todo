@@ -42,13 +42,13 @@ extension TaskEditorViewModel {
 
     /// "112 of 120" once the trimmed title has at least `Task.maxTitleLength - 10` characters (DP-3 B).
     var titleCounterText: String? {
-        Self.counterText(for: title, limit: Task.maxTitleLength)
+        CharacterCounter.text(for: title, limit: Task.maxTitleLength)
     }
 
     /// The bucket name counter for the inline field, as in S-09.
     var newBucketNameCounterText: String? {
         guard isNewBucketNameShown else { return nil }
-        return Self.counterText(for: newBucketName, limit: Bucket.maxNameLength)
+        return CharacterCounter.text(for: newBucketName, limit: Bucket.maxNameLength)
     }
 
     /// New mode only: "Saved to the bucket. Add it to a sprint whenever you like."
@@ -77,11 +77,5 @@ extension TaskEditorViewModel {
             bucketID: bucketID,
             newBucketName: newBucketName
         )
-    }
-
-    /// "32 of 40" from `limit - 10` characters after trimming, also above the limit; else nil.
-    private static func counterText(for text: String, limit: Int) -> String? {
-        let count = text.trimmingCharacters(in: .whitespacesAndNewlines).count
-        return count >= limit - 10 ? "\(count) of \(limit)" : nil
     }
 }

@@ -125,7 +125,7 @@ final class TaskEditorViewModel {
         } catch let error as TaskValidationError {
             show(error)
         } catch let error as BucketNameError {
-            bucketNameMessage = Self.message(for: error)
+            bucketNameMessage = BucketNameMessage.text(for: error)
         } catch TaskActionError.taskNotFound {
             didClose = true
         } catch {

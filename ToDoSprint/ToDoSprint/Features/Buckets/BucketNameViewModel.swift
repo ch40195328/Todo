@@ -41,9 +41,7 @@ final class BucketNameViewModel {
 
     /// "32 of 40" once the trimmed name has at least `Bucket.maxNameLength - 10` characters; else nil (DP-3 B).
     var nameCounterText: String? {
-        let count = name.trimmingCharacters(in: .whitespacesAndNewlines).count
-        guard count >= Bucket.maxNameLength - 10 else { return nil }
-        return "\(count) of \(Bucket.maxNameLength)"
+        CharacterCounter.text(for: name, limit: Bucket.maxNameLength)
     }
 
     /// "Save" or the return key. The interactor trims and validates; a rule broken shows its message,
@@ -56,7 +54,7 @@ final class BucketNameViewModel {
             let bucket = try await saveName()
             didFinish = bucket.id
         } catch let error as BucketNameError {
-            inlineError = Self.message(for: error)
+            inlineError = BucketNameMessage.text(for: error)
         } catch TaskActionError.bucketNotFound {
             // Renamed after it was deleted elsewhere: nothing to rename, so the sheet closes.
             if case .rename(let id, _) = mode { didFinish = id }
@@ -82,16 +80,6 @@ final class BucketNameViewModel {
             try await interactor.createBucket(named: name)
         case .rename(let id, _):
             try await interactor.renameBucket(id, to: name)
-        }
-    }
-
-    /// S-09 copy (BT UX 5).
-    static func message(for error: BucketNameError) -> String {
-        switch error {
-        case .empty: "Add a name."
-        case .tooLong(let limit): "Names can be up to \(limit) characters."
-        case .reserved: "“\(Bucket.reservedName)” is used by the app. Pick another name."
-        case .duplicate(let existingName): "You already have a bucket called “\(existingName)”."
         }
     }
 }
