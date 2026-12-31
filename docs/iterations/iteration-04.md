@@ -1,6 +1,6 @@
 # Iteration 4: the wrap-up (card, sprint check, planning)
 
-Branch: `feature/i04-wrapup` (stubs `d0c0a4c`, four tracks merged). Merged into `dev`.
+Branch: `feature/i04-wrapup` (stubs `6d2cc71`, four tracks merged). Merged into `dev`.
 Process: shared stubs, then four agents in parallel (a developer and a test-engineer per track). Tests were functional only (owner's instruction): no accessibility, layout or copy-only tests.
 
 ## What it is
