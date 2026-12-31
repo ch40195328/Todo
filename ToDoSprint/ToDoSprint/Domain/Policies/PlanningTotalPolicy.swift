@@ -6,6 +6,10 @@ enum PlanningTotalPolicy {
     /// `.planNextSprint`: tasks placed `.nextSprint` only (P-10). `.planThisSprint`: `.thisSprint` and
     /// `.doneInThisSprint`, done tasks included (AC-46).
     static func total(placed: [PlacedTask], mode: PlanningEntry) -> EffortTotal {
-        fatalError("Iteration 4 stub")
+        let counted: Set<SprintPlacement> = switch mode {
+        case .planNextSprint: [.nextSprint]
+        case .planThisSprint: [.thisSprint, .doneInThisSprint]
+        }
+        return SprintEffortPolicy.total(of: placed.filter { counted.contains($0.placement) }.map(\.task))
     }
 }

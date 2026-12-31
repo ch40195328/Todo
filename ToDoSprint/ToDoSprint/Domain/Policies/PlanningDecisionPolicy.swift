@@ -5,22 +5,45 @@ import Foundation
 enum PlanningDecisionPolicy {
     /// Inserts `plannedSprintStart` into `accepted`, then prunes.
     static func markAccepted(_ task: Task, plannedSprintStart: CalendarDay, currentSprintStart: CalendarDay) -> Task {
-        fatalError("Iteration 4 stub")
+        var updated = task
+        updated.planningMemory.accepted.insert(plannedSprintStart)
+        updated.planningMemory = pruned(updated.planningMemory, currentSprintStart: currentSprintStart)
+        return updated
     }
 
     /// Inserts `plannedSprintStart` into `skipped`, then prunes. Nothing else changes.
     static func markSkipped(_ task: Task, plannedSprintStart: CalendarDay, currentSprintStart: CalendarDay) -> Task {
-        fatalError("Iteration 4 stub")
+        var updated = task
+        updated.planningMemory.skipped.insert(plannedSprintStart)
+        updated.planningMemory = pruned(updated.planningMemory, currentSprintStart: currentSprintStart)
+        return updated
     }
 
     /// Removes the key from `accepted`; if the task is open and its membership starts at
     /// `plannedSprintStart`, clears the membership. Nil if nothing changed.
+    /// A done task, or one that moved to another sprint since, keeps its membership (PL TSD 14 item 2).
     static func undoAccept(_ task: Task, plannedSprintStart: CalendarDay) -> Task? {
-        fatalError("Iteration 4 stub")
+        var updated = task
+        updated.planningMemory.accepted.remove(plannedSprintStart)
+        if updated.status == .open, updated.sprintMembership?.sprintStart == plannedSprintStart {
+            updated.sprintMembership = nil
+        }
+        return updated == task ? nil : updated
     }
 
     /// Removes the key from `skipped`. Nil if it was absent.
     static func undoSkip(_ task: Task, plannedSprintStart: CalendarDay) -> Task? {
-        fatalError("Iteration 4 stub")
+        guard task.planningMemory.skipped.contains(plannedSprintStart) else { return nil }
+        var updated = task
+        updated.planningMemory.skipped.remove(plannedSprintStart)
+        return updated
+    }
+
+    /// Those sprints can never be planned again, so their keys are dropped.
+    private static func pruned(_ memory: PlanningMemory, currentSprintStart: CalendarDay) -> PlanningMemory {
+        PlanningMemory(
+            skipped: memory.skipped.filter { $0 >= currentSprintStart },
+            accepted: memory.accepted.filter { $0 >= currentSprintStart }
+        )
     }
 }
