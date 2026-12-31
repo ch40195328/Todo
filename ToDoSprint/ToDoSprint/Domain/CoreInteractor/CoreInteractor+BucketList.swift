@@ -19,7 +19,8 @@ extension CoreInteractor: BucketListInteractor {
             throw TaskActionError.bucketNotFound
         }
         let tasks = try await taskManager.tasks(inBucket: bucketID)
-        return BucketDeletionSummary(bucketName: bucket.name, openTaskCount: tasks.count)
+        // Iteration 2 stub: open and Done-section counts by status and placement (BT AC-34) come with Track 1.
+        return BucketDeletionSummary(bucketName: bucket.name, openTaskCount: tasks.count, doneInSprintCount: 0)
     }
 
     /// Deletes the bucket, then every task record of it (AC-4; BT TSD 5.3 "Delete bucket").

@@ -15,7 +15,8 @@ extension CoreInteractor: BucketDetailInteractor {
             let ordered = TaskOrderingPolicy.bucketOrder(tasks.filter { $0.bucketID == bucketID })
             return BucketDetailSnapshot(
                 bucket: bucket,
-                tasks: ordered.map { PlacedTask(task: $0, bucketName: bucket.name) },
+                // Iteration 2 stub: placed with `SprintPlacementPolicy` by Track 1 (badge, AC-29, AC-37).
+                tasks: ordered.map { PlacedTask(task: $0, placement: .none, bucketName: bucket.name) },
                 today: today
             )
         }
