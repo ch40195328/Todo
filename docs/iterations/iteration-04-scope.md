@@ -31,3 +31,10 @@ Sprint settings (S-06), the bucket detail More menu, VoiceOver focus work, acces
 | Track B | `Planning*Policy`, `PlanningEntryPolicy`, `CoreInteractor+Planning*`, `Features/Suggestions/*`, `AddTasksPicker*` fixed-slot variant, `Task.planningMemory` mapping in `TaskRecordMapper`, undo cases for Add and Skip, tests for these |
 
 Cross-track calls are fixed in the stubs: the card reads Track B's `nextSprintSuggestions(...)`; the container hosts Track B's `WrapUpHostedStep`. A track needing a shared file or the other's file stops and reports. Test fakes: Track A's tester owns the shared fakes (`FakeSprintManager`, `FakeDayManager`, `FakeTaskManager`, `FakeAppLaunchInteractor`); Track B's tester makes its own fakes with unique names.
+
+## Ownership decisions after the stubs (binding)
+- The decision of 2026-12-28 wins over SC TSD 7.4: after the clock is set back before the check day the card stays visible in its current state until the sprint ends, and an open check sheet closes; `WrapUpCardPolicy` implements that (Track A).
+- Wiring `MySprintSnapshot.wrapUpCard` and `planningEntry` in `makeMySprintSnapshot`/`mySprintUpdates` (card memory merge, `PlanningEntryPolicy`, `nextSprintSuggestions`), starting `observeWrapUpCard()` from `RootViewModel.start()`, the iteration 0 exact-equality test updates it causes: **Track A** (Track A's tester updates the affected expectations in `CoreInteractorMySprintTests`).
+- Undo cases `acceptedSuggestion` and `skippedSuggestion` in `UndoGuardPolicy`, `UndoInvalidationPolicy`, `TransientBarsDisplayMapper` (`message`, `restoredText`, nil announcement in `toasts(from:)`), the planning-variant Back behavior of the picker, `TaskRecordMapper` planning memory: **Track B**.
+- `SwiftDataSprintManager+WrapUpCard.swift` and `WrapUpCardRecord`: **Track A**.
+- Test fakes: Track A's tester owns the shared fakes; Track B's tester creates its own with unique names.
