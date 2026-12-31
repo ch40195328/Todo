@@ -62,6 +62,13 @@ extension TaskEditorViewModel {
         return currentFields != baseline
     }
 
+    /// Edit mode with a changed bucket: "Call bank, moved to Home" (BT UX 4; APP-FLOW: rows leaving a
+    /// list after a user action are announced). Nil otherwise.
+    var movedAnnouncement: String? {
+        guard !isNewTask, let baseline, baseline.bucketID != bucketID, !bucketChipText.isEmpty else { return nil }
+        return "\(title.trimmingCharacters(in: .whitespacesAndNewlines)), moved to \(bucketChipText)"
+    }
+
     var isNewTask: Bool {
         if case .new = mode { return true }
         return false

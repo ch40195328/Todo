@@ -44,7 +44,9 @@ struct TaskEditorView: View {
         .onSheetDismissAttempt { viewModel.cancel() }
         .modifier(TaskEditorPrompts(viewModel: viewModel))
         .onChange(of: viewModel.didClose) { _, closed in
-            if closed { dismiss() }
+            guard closed else { return }
+            if let announcement = viewModel.closeAnnouncement { Self.announceAfterClose(announcement) }
+            dismiss()
         }
         .onChange(of: viewModel.titleMessage) { _, message in
             guard let message else { return }
@@ -111,6 +113,13 @@ struct TaskEditorView: View {
                 .disabled(viewModel.isSaving)
                 .accessibilityIdentifier("taskEditor.save")
         }
+    }
+
+    /// High priority, so the screen change of the closing sheet does not cut it off.
+    private static func announceAfterClose(_ text: String) {
+        var announcement = AttributedString(text)
+        announcement.accessibilitySpeechAnnouncementPriority = .high
+        AccessibilityNotification.Announcement(announcement).post()
     }
 
     private func save() {

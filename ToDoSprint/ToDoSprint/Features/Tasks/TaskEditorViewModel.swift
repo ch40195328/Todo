@@ -46,6 +46,8 @@ final class TaskEditorViewModel {
     private(set) var alert: SaveErrorAlert? = nil
     /// Set when the sheet should close.
     private(set) var didClose = false
+    /// Posted by the View as the sheet closes after a save: "Call bank, moved to Home" (BT UX 4).
+    private(set) var closeAnnouncement: String? = nil
 
     /// The values the editor opened with (defaults in new mode, the saved task in edit mode);
     /// nil in edit mode until the task has loaded. Drives `hasUnsavedChanges`.
@@ -72,10 +74,7 @@ final class TaskEditorViewModel {
             }
         case .edit(let taskID):
             for await snapshot in interactor.taskEditorUpdates(for: taskID) {
-                guard let snapshot else {
-                    didClose = true
-                    return
-                }
+                guard let snapshot else { didClose = true; return }
                 apply(snapshot)
             }
         }
@@ -118,6 +117,7 @@ final class TaskEditorViewModel {
         do {
             let inlineName = isNewBucketNameShown ? newBucketName : nil
             try await Self.submit(currentFields, inlineBucketName: inlineName, mode: mode, to: interactor)
+            closeAnnouncement = movedAnnouncement
             didClose = true
         } catch {
             switch Self.saveFailure(for: error) {
