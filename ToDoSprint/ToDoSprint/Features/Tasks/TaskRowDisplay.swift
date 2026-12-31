@@ -40,7 +40,24 @@ struct TaskRowDisplay: Identifiable, Hashable, Sendable {
 /// Iteration 2 stub: every context is mapped as `.myBuckets` was in iteration 1, with no badge, no
 /// carried text and no row actions; Track 1 fills the context table (BT TSD 8.0).
 enum TaskRowDisplayMapper {
+    /// `.myBuckets` rows are Track 1's (badge, done button, Add to sprint); `.mySprint` and `.picker` rows
+    /// are Track 2's (`SprintRowDisplayMapper`). Both start from `baseDisplay`.
     static func display(
+        for placedTask: PlacedTask,
+        today: CalendarDay,
+        context: TaskRowContext,
+        locale: Locale
+    ) -> TaskRowDisplay {
+        switch context {
+        case .myBuckets:
+            return baseDisplay(for: placedTask, today: today, context: context, locale: locale)
+        case .mySprint, .picker:
+            return SprintRowDisplayMapper.display(for: placedTask, today: today, context: context, locale: locale)
+        }
+    }
+
+    /// The shared row text (AC-26). Not a stub: both tracks build on it.
+    static func baseDisplay(
         for placedTask: PlacedTask,
         today: CalendarDay,
         context: TaskRowContext,

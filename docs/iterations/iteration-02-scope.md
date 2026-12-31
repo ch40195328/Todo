@@ -31,3 +31,12 @@ Carried marks and counts, rollover at the sprint end, the Expired bucket, expiry
 | Track 2 | `Features/Sprint/*` (My Sprint, picker), `CoreInteractor+SprintCommands`, `+MySprintSnapshot`, `+AddTasksPicker`, sprint policies, `SwiftDataTaskManager` sprint fields, task editor origin `.mySprint` in `Features/Tasks/` (only the origin-specific parts) |
 
 Cross-track calls are fixed in the stubs. If a track needs a change to a shared file or the other track's files, it stops and reports.
+
+## Ownership decisions after the stubs (binding)
+- `CoreInteractor+TaskEditor.swift`, `Features/Tasks/TaskEditor*` (ViewModel, View, display, `.mySprint` caption, the editor action list of BT 8.4: done, delete, add to sprint, send back, mark not done), the "Add to this sprint?" offer: **Track 1**. For origin `.mySprint`, Track 1 calls `placeInActiveSprint(_:)` (Track 2 implements it in `+SprintCommands`).
+- `CoreInteractor+BucketDetail.swift` (placement, open and done filter), `TaskRecordMapper`, `SwiftDataTaskManager` including `update([Task])` and `restore([Task])`, `SprintRowDisplayMapper` (`.mySprint` and `.picker` rows, new file): **Track 2**.
+- `CoreInteractor+BucketList.swift` (open counts, `doneInSprintCount`, bucket-delete undo, ending bars), `TaskRowDisplayMapper` for `.myBuckets`, `TaskRowView`, `BucketDetail*` View and ViewModel: **Track 1**.
+- Accepting the sprint offer is ONE write (BT TSD 5.3): Track 1 calls `SprintMembershipPolicy.pull` (Track 2) and then `taskManager.update([task])` once, with the ignored day removed in the same update.
+- My Sprint VoiceOver announcements ("<title>, marked done" etc., SP UX 3.3 to 3.5): Track 2 adds properties to `MySprintViewModel`.
+- Track 2 must call `recordDataChange()` (from `+UndoDataChange`, Track 1) after every successful write in `+SprintCommands`.
+- Shared files remain lead-only; stubs exist for all cross-track calls.
