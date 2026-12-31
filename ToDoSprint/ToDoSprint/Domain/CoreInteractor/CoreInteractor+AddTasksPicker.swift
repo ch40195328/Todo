@@ -18,7 +18,7 @@ extension CoreInteractor: AddTasksPickerInteractor {
     /// -> one `taskManager.update(changed)` -> `recordDataChange()`. All or none. Throws `PersistenceError`.
     /// Nothing left to change writes nothing.
     func addToSprint(_ taskIDs: [TaskID], slot: SprintSlot) async throws {
-        let schedule = try await scheduleForSprintCommand()
+        let schedule = try await currentSchedule()
         let wanted = Set(taskIDs)
         let changed = try await taskManager.tasks().filter { wanted.contains($0.id) }.compactMap { task -> Task? in
             let placement = SprintPlacementPolicy.placement(of: task, currentSprint: schedule.currentSprint)
