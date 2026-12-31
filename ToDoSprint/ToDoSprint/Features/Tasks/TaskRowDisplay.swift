@@ -9,7 +9,7 @@ enum TaskRowContext: Hashable, Sendable {
     case expired
 }
 
-/// One task row, identical in every list (AC-26). TSD BT 8.0, iteration 2 subset.
+/// One task row, identical in every list (AC-26). TSD BT 8.0.
 struct TaskRowDisplay: Identifiable, Hashable, Sendable {
     let id: TaskID
     /// Never truncated by the View.
@@ -56,12 +56,6 @@ enum TaskRowDisplayMapper {
         case .expired:
             return expiredDisplay(for: placedTask, today: today, locale: locale)
         }
-    }
-
-    /// BT TSD 8.0 `.expired` column: no badge, no carried text, `canMarkDone` true, `canMarkNotDone` and
-    /// `canAddToSprint` false (EX AC-30). Track B.
-    static func expiredDisplay(for placedTask: PlacedTask, today: CalendarDay, locale: Locale) -> TaskRowDisplay {
-        fatalError("Iteration 3 stub")
     }
 
     /// BT TSD 8.0 `.myBuckets` column: the sprint badge by placement ("This sprint" / "Next sprint",
