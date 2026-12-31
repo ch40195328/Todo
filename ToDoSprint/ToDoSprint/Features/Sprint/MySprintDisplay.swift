@@ -66,6 +66,12 @@ enum MySprintRowAction: Hashable, Sendable {
     case delete
 }
 
+/// One VoiceOver announcement (SP UX 3.3 to 3.5). A new `id` each time, so the same text is posted again.
+struct MySprintAnnouncement: Hashable, Sendable {
+    let id = UUID()
+    let text: String
+}
+
 /// The sheets S-02 presents. TSD SP 8.3, iteration 2 subset (no settings, no wrap-up).
 enum MySprintSheet: Hashable, Identifiable, Sendable {
     /// S-05 new, origin `.mySprint`.
