@@ -13,17 +13,21 @@ struct RootBuilder {
     private let onboarding: @MainActor () -> AnyView
     private let mySprint: @MainActor () -> AnyView
     private let myBuckets: @MainActor () -> AnyView
+    private let transientBars: @MainActor () -> AnyView
 
+    /// `transientBars`: the app-level overlay (undo toasts, the sprint offer), above the tab shell.
     init(
         interactor: any AppLaunchInteractor,
         onboarding: @escaping @MainActor () -> AnyView,
         mySprint: @escaping @MainActor () -> AnyView,
-        myBuckets: @escaping @MainActor () -> AnyView
+        myBuckets: @escaping @MainActor () -> AnyView,
+        transientBars: @escaping @MainActor () -> AnyView
     ) {
         self.interactor = interactor
         self.onboarding = onboarding
         self.mySprint = mySprint
         self.myBuckets = myBuckets
+        self.transientBars = transientBars
     }
 
     func build() -> RootView {
@@ -31,7 +35,8 @@ struct RootBuilder {
             viewModel: RootViewModel(interactor: interactor),
             onboarding: onboarding,
             mySprint: mySprint,
-            myBuckets: myBuckets
+            myBuckets: myBuckets,
+            transientBars: transientBars
         )
     }
 }

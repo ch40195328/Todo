@@ -32,3 +32,21 @@ extension MySprintSnapshot {
         )
     }
 }
+
+extension HeaderDisplay {
+    init(positionText: String, accessibilityLabel: String) {
+        self.init(positionText: positionText, effortText: nil, accessibilityLabel: accessibilityLabel)
+    }
+}
+
+extension MySprintDisplay {
+    init(header: HeaderDisplay, emptyState: EmptyStateDisplay) {
+        self.init(header: header, content: .fullEmpty(emptyState, showsAddExisting: false))
+    }
+
+    /// The full-empty state; an empty display when the content has sections.
+    var emptyState: EmptyStateDisplay {
+        if case .fullEmpty(let emptyState, _) = content { return emptyState }
+        return EmptyStateDisplay(title: "", message: "")
+    }
+}
