@@ -1,11 +1,11 @@
 import Foundation
 import Observation
 
-/// S-05 Task editor, new and edit, from My Buckets. TSD BT 8.4, iteration 1 subset (no edit-mode
-/// actions, no expired variant, no offer). Computed display text is in `TaskEditorViewModel+Display`,
-/// error wording in `TaskEditorMessages`, fixed copy in `+Copy`, the pure load and save steps in
-/// `+Loading`. Every write to the `private(set)` state stays in this file (Swift scopes `private(set)`
-/// to the file).
+/// S-05 Task editor, new and edit. TSD BT 8.4, iteration 2 subset (no expired variant). Computed
+/// display text is in `TaskEditorViewModel+Display`, the edit-mode action list in `+Actions`, error
+/// wording in `TaskEditorMessages`, fixed copy in `+Copy`, the pure load, save and action steps in
+/// `+Loading` and `+Actions`. Every write to the `private(set)` state stays in this file (Swift scopes
+/// `private(set)` to the file).
 @MainActor
 @Observable
 final class TaskEditorViewModel {
@@ -48,6 +48,10 @@ final class TaskEditorViewModel {
     private(set) var didClose = false
     /// Posted by the View as the sheet closes after a save: "Call bank, moved to Home" (BT UX 4).
     private(set) var closeAnnouncement: String? = nil
+    /// Where the saved task sits (edit mode); drives `actions` (BT TSD 8.4).
+    private(set) var placement: SprintPlacement? = nil
+    /// The edit-mode command O-5 "Try Again" repeats; nil repeats the save.
+    @ObservationIgnored private var pendingCommand: EditorCommand? = nil
 
     /// The values the editor opened with (defaults in new mode, the saved task in edit mode);
     /// nil in edit mode until the task has loaded. Drives `hasUnsavedChanges`.
@@ -111,33 +115,49 @@ final class TaskEditorViewModel {
     /// "Save" or the return key: create (new) or update (edit); closes on success.
     func save() async {
         guard !isSaving else { return }
-        (titleMessage, deadlineMessage, bucketNameMessage) = (nil, nil, nil)
+        pendingCommand = nil
+        guard await persistFields() else { return }
+        closeAnnouncement = movedAnnouncement
+        didClose = true
+    }
+
+    /// An edit-mode button (BT TSD 8.4, APP-FLOW S-05 item 5): unsaved field edits are saved first
+    /// (`saveBeforeAction`); if that fails the action does not run. Then the action applies and the
+    /// sheet closes. A write failure shows O-5 "Nothing was changed. Try again."; "Try Again" repeats it.
+    func run(_ command: EditorCommand) async {
+        guard case .edit(let taskID) = mode, !isSaving else { return }
+        pendingCommand = command
+        guard await saveBeforeAction() else { return }
         isSaving = true
         defer { isSaving = false }
-        do {
-            let inlineName = isNewBucketNameShown ? newBucketName : nil
-            try await Self.submit(currentFields, inlineBucketName: inlineName, mode: mode, to: interactor)
-            closeAnnouncement = movedAnnouncement
+        switch await Self.perform(command, taskID: taskID, on: interactor) {
+        case .applied, .notApplicable:
+            pendingCommand = nil
             didClose = true
-        } catch {
-            switch Self.saveFailure(for: error) {
-            case .validation(let messages): show(messages)
-            case .bucketName(let message): bucketNameMessage = message
-            case .taskGone: didClose = true
-            case .writeFailed: alert = SaveErrorAlert(title: saveErrorTitle, message: saveErrorMessage)
-            }
+        case .writeFailed:
+            alert = SaveErrorAlert(title: saveErrorTitle, message: actionErrorMessage)
         }
     }
 
-    /// O-5 "Try Again": repeats the save with the same draft.
+    /// Writes the fields when they differ from the saved values; true when nothing stands in the way.
+    func saveBeforeAction() async -> Bool {
+        hasUnsavedChanges ? await persistFields() : true
+    }
+
+    /// O-5 "Try Again": repeats the failed command, or the save with the same draft.
     func retryAfterAlert() async {
         alert = nil
-        await save()
+        if let pendingCommand {
+            await run(pendingCommand)
+        } else {
+            await save()
+        }
     }
 
     /// O-5 "OK": every field keeps its value (AC-20).
     func dismissAlert() {
         alert = nil
+        pendingCommand = nil
     }
 
     /// "Cancel" or swipe down: closes at once without changes, otherwise shows O-7.
@@ -162,6 +182,26 @@ final class TaskEditorViewModel {
 
     // MARK: - Private
 
+    /// Create (new) or update (edit) with the current fields; false with the message or O-5 shown.
+    private func persistFields() async -> Bool {
+        (titleMessage, deadlineMessage, bucketNameMessage) = (nil, nil, nil)
+        isSaving = true
+        defer { isSaving = false }
+        do {
+            let inlineName = isNewBucketNameShown ? newBucketName : nil
+            try await Self.submit(currentFields, inlineBucketName: inlineName, mode: mode, to: interactor)
+            return true
+        } catch {
+            switch Self.saveFailure(for: error) {
+            case .validation(let messages): show(messages)
+            case .bucketName(let message): bucketNameMessage = message
+            case .taskGone: didClose = true
+            case .writeFailed: alert = SaveErrorAlert(title: saveErrorTitle, message: saveErrorMessage)
+            }
+            return false
+        }
+    }
+
     /// New mode: the calendar limit follows today; the default bucket fills an empty or vanished choice.
     private func apply(_ context: NewTaskContext) {
         calendarLowerBound = context.today
@@ -184,6 +224,7 @@ final class TaskEditorViewModel {
     private func apply(_ snapshot: TaskEditorSnapshot) {
         calendarLowerBound = snapshot.today
         bucketOptions = Self.bucketOptions(for: snapshot.buckets)
+        if placement != snapshot.placedTask.placement { placement = snapshot.placedTask.placement }
         guard baseline == nil else { return }
         let saved = TaskEditorFields(task: snapshot.placedTask.task)
         (title, effort, deadlineKind) = (saved.title, saved.effort, saved.deadlineKind)

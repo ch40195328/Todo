@@ -51,9 +51,13 @@ extension TaskEditorViewModel {
         return CharacterCounter.text(for: newBucketName, limit: Bucket.maxNameLength)
     }
 
-    /// New mode only: "Saved to the bucket. Add it to a sprint whenever you like."
+    /// New mode only: "Adds to this sprint" from My Sprint (SP UX 5; the task joins the active sprint),
+    /// otherwise "Saved to the bucket. Add it to a sprint whenever you like." (APP-FLOW S-05).
     var caption: String? {
-        isNewTask ? "Saved to the bucket. Add it to a sprint whenever you like." : nil
+        guard case .new(let origin) = mode else { return nil }
+        return origin == .mySprint
+            ? "Adds to this sprint"
+            : "Saved to the bucket. Add it to a sprint whenever you like."
     }
 
     /// True when anything was typed or changed since opening (blocks swipe-to-dismiss, D-17 A).
