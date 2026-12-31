@@ -15,6 +15,9 @@ enum UndoInvalidationPolicy {
                 return task.bucketID == bucketID || deletedTaskIDs.contains(task.id)
             case .undo(.deletedBucket):
                 return false
+            case .undo(.acceptedSuggestion), .undo(.skippedSuggestion):
+                // BT TSD 6.11: ended when its `taskID` is in `deletedTaskIDs`. Track B.
+                fatalError("Iteration 4 stub")
             case .sprintOffer(let taskID, _, _):
                 return deletedTaskIDs.contains(taskID)
             case .extendConfirmation:

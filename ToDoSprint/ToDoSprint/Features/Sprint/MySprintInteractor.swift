@@ -1,6 +1,6 @@
 import Foundation
 
-/// S-02 My Sprint. TSD SP 7, iteration 2 subset (no wrap-up card yet).
+/// S-02 My Sprint. TSD SP 7 (no Sprint settings yet).
 @MainActor
 protocol MySprintInteractor {
     /// The current snapshot, then on every relevant change; equal consecutive values dropped.
@@ -13,4 +13,6 @@ protocol MySprintInteractor {
     func sendBackToBucket(_ taskID: TaskID) async throws
     /// BT `+TaskCommands`; no confirmation, undo toast (AC-35). Throws `TaskActionError`, `PersistenceError`.
     func deleteTask(_ taskID: TaskID) async throws
+    /// SC "Not now" (SC TSD 6.6): the card goes compact. Throws `PersistenceError`; not a data change.
+    func dismissWrapUpCard(for sprintStart: CalendarDay) async throws
 }

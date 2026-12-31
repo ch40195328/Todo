@@ -10,6 +10,9 @@ enum UndoGuardPolicy {
             return buckets.contains { $0.id == task.bucketID }
         case .deletedBucket(let bucket, _, _):
             return !buckets.contains { $0.name.compare(bucket.name, options: .caseInsensitive) == .orderedSame }
+        case .acceptedSuggestion, .skippedSuggestion:
+            // BT TSD 6.12: true (the PL helper handles a missing task). Track B.
+            fatalError("Iteration 4 stub")
         }
     }
 }

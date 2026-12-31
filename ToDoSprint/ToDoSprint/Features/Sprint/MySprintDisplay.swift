@@ -17,10 +17,27 @@ struct EmptyStateDisplay: Hashable, Sendable {
     let message: String
 }
 
-/// S-02 content. TSD SP 8.3, iteration 2 subset (no wrap-up card, no plan menu title).
+/// S-02 content. TSD SP 8.3. `card` and `planMenuTitle` are defaulted in the initializer so earlier call
+/// sites compile (iteration 4 stub step).
 struct MySprintDisplay: Hashable, Sendable {
     let header: HeaderDisplay
+    /// The wrap-up card, the first row below the header (SC TSD 9.1); nil when there is none.
+    let card: WrapUpCardDisplay?
     let content: MySprintContent
+    /// The More menu entry: "Plan next sprint" | "Plan this sprint" (AC-60). No check entry.
+    let planMenuTitle: String
+
+    init(
+        header: HeaderDisplay,
+        card: WrapUpCardDisplay? = nil,
+        content: MySprintContent,
+        planMenuTitle: String = "Plan next sprint"
+    ) {
+        self.header = header
+        self.card = card
+        self.content = content
+        self.planMenuTitle = planMenuTitle
+    }
 }
 
 enum MySprintContent: Hashable, Sendable {
@@ -72,7 +89,7 @@ struct MySprintAnnouncement: Hashable, Sendable {
     let text: String
 }
 
-/// The sheets S-02 presents. TSD SP 8.3, iteration 2 subset (no settings, no wrap-up).
+/// The sheets S-02 presents. TSD SP 8.3 (no settings yet).
 enum MySprintSheet: Hashable, Identifiable, Sendable {
     /// S-05 new, origin `.mySprint`.
     case newTask
@@ -80,6 +97,8 @@ enum MySprintSheet: Hashable, Identifiable, Sendable {
     case editTask(TaskID)
     /// S-04, My Sprint variant.
     case addTasks
+    /// S-03, from the card or the More menu (SC TSD 8.1).
+    case wrapUp(WrapUpLaunch)
 
     var id: Self { self }
 }
