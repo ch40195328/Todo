@@ -24,6 +24,14 @@ final class RootViewModel {
     /// `dayEvaluationIssueUpdates()` (followed by `start()`). Track A.
     private(set) var issueAlert: SaveErrorAlert? = nil
 
+    /// O-5 evaluation variant (APP-FLOW O-5, EX TSD 8.6): worded about saving, never about expiry.
+    static let evaluationIssueAlert = SaveErrorAlert(
+        title: "Couldn't save",
+        message: "Some tasks couldn't be updated for today. Try again."
+    )
+    var issueAlertRetryTitle: String { "Try Again" }
+    var issueAlertDismissTitle: String { "OK" }
+
     private let interactor: any AppLaunchInteractor
 
     init(interactor: any AppLaunchInteractor) {
@@ -31,7 +39,7 @@ final class RootViewModel {
     }
 
     /// Called from the View's `.task` (SP TSD 5.3): prepares the launch, then follows
-    /// `appRouteUpdates()` and `observeDayChanges()` together until cancelled.
+    /// `appRouteUpdates()`, `observeDayChanges()` and `dayEvaluationIssueUpdates()` together until cancelled.
     /// A failed preparation sets `.loadFailed` and the launch alert; nothing else runs.
     func start() async {
         do {
@@ -43,7 +51,8 @@ final class RootViewModel {
         }
         async let routes: Void = followRoutes()
         async let days: Void = observeDays()
-        _ = await (routes, days)
+        async let issues: Void = followIssues()
+        _ = await (routes, days, issues)
     }
 
     /// "Try Again" on the launch alert: clears the alert and runs `start()` again (SP AC-66).
@@ -60,14 +69,26 @@ final class RootViewModel {
         await interactor.appDidBecomeActive()
     }
 
-    /// Issue alert "Try Again": `retryDayEvaluation()`. Track A.
+    /// Issue alert "Try Again": the alert closes and `retryDayEvaluation()` runs; a new failure raises
+    /// it again through the issue stream. Not a data change.
     func retryDayEvaluation() async {
-        fatalError("Iteration 3 stub")
+        issueAlert = nil
+        await interactor.retryDayEvaluation()
     }
 
-    /// Issue alert "OK": `dismissDayEvaluationIssue()`. Track A.
+    /// Issue alert "OK": the alert closes and `dismissDayEvaluationIssue()` runs; the next trigger retries.
     func dismissDayEvaluationIssue() async {
-        fatalError("Iteration 3 stub")
+        issueAlert = nil
+        await interactor.dismissDayEvaluationIssue()
+    }
+
+    private func followIssues() async {
+        for await issue in interactor.dayEvaluationIssueUpdates() {
+            let next: SaveErrorAlert? = issue == nil ? nil : Self.evaluationIssueAlert
+            if issueAlert != next {
+                issueAlert = next
+            }
+        }
     }
 
     private func observeDays() async {

@@ -40,6 +40,7 @@ struct RootView: View {
             }
         }
         .animation(.default, value: viewModel.route)
+        .background(DayEvaluationIssueAlertLayer(viewModel: viewModel))
         .alert(
             viewModel.launchAlert?.title ?? "",
             isPresented: launchAlertIsPresented,
