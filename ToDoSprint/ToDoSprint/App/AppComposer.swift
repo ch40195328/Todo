@@ -11,6 +11,10 @@ enum AppComposer {
             sprintManager: SwiftDataSprintManager(persistence: persistence),
             bucketManager: SwiftDataBucketManager(persistence: persistence),
             taskManager: SwiftDataTaskManager(persistence: persistence),
+            transientBarManager: DefaultTransientBarManager(
+                clock: clock,
+                accessibility: SystemAccessibilityService()
+            ),
             dayManager: DefaultDayManager(clock: clock, timeChangeService: SystemTimeChangeService())
         )
     }

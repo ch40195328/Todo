@@ -77,6 +77,13 @@ final class FakeTaskEditorInteractor: TaskEditorInteractor {
         return Self.task(from: draft, id: taskID)
     }
 
+    // Iteration 2 stub compile fix: the task actions do nothing.
+    func markDone(_ taskID: TaskID) async throws {}
+    func deleteTask(_ taskID: TaskID) async throws {}
+    func addToSprint(_ taskID: TaskID, slot: SprintSlot) async throws {}
+    func sendBackToBucket(_ taskID: TaskID) async throws {}
+    func markNotDone(_ taskID: TaskID) async throws {}
+
     private static func task(from draft: TaskDraft, id: TaskID) -> ToDoSprint.Task {
         let deadline: Deadline
         switch (draft.deadlineKind, draft.deadlineDay) {

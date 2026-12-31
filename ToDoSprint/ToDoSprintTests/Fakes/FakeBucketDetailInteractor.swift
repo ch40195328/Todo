@@ -26,4 +26,9 @@ final class FakeBucketDetailInteractor: BucketDetailInteractor {
         if case .some(let snapshot) = current { continuation.yield(snapshot) }
         return stream
     }
+
+    // Iteration 2 stub compile fix: the row commands do nothing.
+    func markDone(_ taskID: TaskID) async throws {}
+    func deleteTask(_ taskID: TaskID) async throws {}
+    func addToSprint(_ taskID: TaskID, slot: SprintSlot) async throws {}
 }

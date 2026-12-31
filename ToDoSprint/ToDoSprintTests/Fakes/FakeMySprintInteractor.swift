@@ -22,4 +22,10 @@ final class FakeMySprintInteractor: MySprintInteractor {
         if let current { continuation.yield(current) }
         return stream
     }
+
+    // Iteration 2 stub compile fix: the task commands do nothing.
+    func markDone(_ taskID: TaskID) async throws {}
+    func markNotDone(_ taskID: TaskID) async throws {}
+    func sendBackToBucket(_ taskID: TaskID) async throws {}
+    func deleteTask(_ taskID: TaskID) async throws {}
 }
