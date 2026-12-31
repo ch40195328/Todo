@@ -102,6 +102,14 @@ final class FakeTaskManagerForBuckets: TaskManager {
         }
     }
 
+    /// Iteration 2 stub compile fix: updates each task in turn (no new call case recorded).
+    func update(_ tasks: [Task]) async throws {
+        for task in tasks { try await update(task) }
+    }
+
+    /// Iteration 2 stub compile fix: no-op.
+    func restore(_ tasks: [Task]) async throws {}
+
     // MARK: Private
 
     private func read<Value>(_ call: Call, _ body: ([Task]) -> Value) throws -> Value {

@@ -59,6 +59,16 @@ actor SwiftDataTaskManager: TaskManager {
         try save(context)
     }
 
+    /// One save, all or none. Throws `TaskActionError.taskNotFound` when an id has no record.
+    func update(_ tasks: [Task]) async throws {
+        fatalError("Iteration 2 stub")
+    }
+
+    /// One save; upsert with the same ids and createdAt; idempotent.
+    func restore(_ tasks: [Task]) async throws {
+        fatalError("Iteration 2 stub")
+    }
+
     /// One save; unknown ids are ignored.
     func delete(_ ids: [TaskID]) async throws {
         let context = try makeContext()
