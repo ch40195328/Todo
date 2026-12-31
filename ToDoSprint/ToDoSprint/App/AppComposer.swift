@@ -4,9 +4,9 @@ import SwiftUI
 /// No singletons, no static shared state. Tests and previews build their own graphs.
 @MainActor
 enum AppComposer {
-    static func makeCoreInteractor(inMemory: Bool) -> CoreInteractor {
+    /// `clock` is the system clock in the app; UI tests may pass a `FixedClockService` (`-ui-testing-today`).
+    static func makeCoreInteractor(inMemory: Bool, clock: any ClockService = SystemClockService()) -> CoreInteractor {
         let persistence = SwiftDataPersistenceService(inMemory: inMemory)
-        let clock = SystemClockService()
         return CoreInteractor(
             sprintManager: SwiftDataSprintManager(persistence: persistence),
             bucketManager: SwiftDataBucketManager(persistence: persistence),
