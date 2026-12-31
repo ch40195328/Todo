@@ -1,13 +1,12 @@
 import Foundation
 
 extension CoreInteractor: MySprintInteractor {
-    /// A snapshot for each stored schedule, positioned at today. Nothing is emitted while no schedule exists.
-    /// Iteration 0: today is read when the schedule emits; midnight and foreground updates come later.
+    /// A snapshot for each stored schedule, positioned at today; the header follows a day change with
+    /// no write (SP TSD 5.3, AC-41 header part, AC-55). Nothing is emitted while no schedule exists.
     func mySprintUpdates() -> AsyncStream<MySprintSnapshot> {
-        let dayManager = self.dayManager
-        return sprintManager.scheduleUpdates().compactMapDistinct { schedule in
+        Self.mergeLatest(sprintManager.scheduleUpdates(), dayManager.dayUpdates()).compactMapDistinct { pair in
+            let (schedule, today) = pair
             guard let schedule else { return nil }
-            let today = dayManager.today()
             let sprint = schedule.currentSprint
             return MySprintSnapshot(
                 today: today,

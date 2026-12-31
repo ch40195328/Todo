@@ -1,30 +1,37 @@
 import SwiftUI
 
-/// Builds the root from the feature protocols and composes the child builders (PATTERNS 7, TSD SP 7).
-/// The App passes the one `CoreInteractor` as each protocol.
+/// Builds the root from its feature protocol; the destinations come in as closures built by the
+/// composition root (PATTERNS 7, TSD SP 7; iteration 0 review B1). The tab shell shows `mySprint`
+/// and `myBuckets` as its two tabs (APP-FLOW 1.1).
+///
+/// The closures run inside `RootView.body`, so they may run on every body evaluation: they must only
+/// build Views and never do real work. SwiftUI keeps the first ViewModel in `@State` and discards
+/// the extra ones.
 @MainActor
 struct RootBuilder {
     private let interactor: any AppLaunchInteractor
-    private let onboardingBuilder: OnboardingBuilder
-    private let mySprintBuilder: MySprintBuilder
+    private let onboarding: @MainActor () -> AnyView
+    private let mySprint: @MainActor () -> AnyView
+    private let myBuckets: @MainActor () -> AnyView
 
     init(
         interactor: any AppLaunchInteractor,
-        onboardingInteractor: any OnboardingInteractor,
-        mySprintInteractor: any MySprintInteractor
+        onboarding: @escaping @MainActor () -> AnyView,
+        mySprint: @escaping @MainActor () -> AnyView,
+        myBuckets: @escaping @MainActor () -> AnyView
     ) {
         self.interactor = interactor
-        self.onboardingBuilder = OnboardingBuilder(interactor: onboardingInteractor)
-        self.mySprintBuilder = MySprintBuilder(interactor: mySprintInteractor)
+        self.onboarding = onboarding
+        self.mySprint = mySprint
+        self.myBuckets = myBuckets
     }
 
     func build() -> RootView {
-        let onboardingBuilder = onboardingBuilder
-        let mySprintBuilder = mySprintBuilder
-        return RootView(
+        RootView(
             viewModel: RootViewModel(interactor: interactor),
-            onboarding: { AnyView(onboardingBuilder.build()) },
-            mySprint: { AnyView(mySprintBuilder.build()) }
+            onboarding: onboarding,
+            mySprint: mySprint,
+            myBuckets: myBuckets
         )
     }
 }

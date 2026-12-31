@@ -1,10 +1,14 @@
 import Foundation
 
 extension CoreInteractor: AppLaunchInteractor {
-    /// Iteration 0: only verifies that the store opens (throws `PersistenceError.loadFailed`).
-    /// The Inbox seed and the day evaluation join here in later iterations.
+    /// Opens the store and seeds the Inbox once, never again (BT 5.6, AC-17, AC-31). The seed is the
+    /// first store access; if the store cannot be opened (or the seed cannot be written) this throws
+    /// `PersistenceError.loadFailed`, nothing is written, and "Try Again" calls it again (SP AC-66).
+    /// No day evaluation yet: there are no tasks in sprints in iteration 1.
     func prepareForLaunch() async throws {
         do {
+            let inbox = Bucket(id: BucketID(rawValue: UUID()), name: Bucket.inboxName, createdAt: dayManager.now())
+            _ = try await bucketManager.seedInboxIfNeeded(inbox)
             _ = try await sprintManager.schedule()
         } catch {
             throw PersistenceError.loadFailed
@@ -15,5 +19,16 @@ extension CoreInteractor: AppLaunchInteractor {
         sprintManager.scheduleUpdates().compactMapDistinct { schedule in
             schedule == nil ? AppRoute.onboarding : AppRoute.main
         }
+    }
+
+    /// The scene became active: the day is re-read and emitted if it changed (SP AC-54).
+    func appDidBecomeActive() async {
+        await dayManager.appDidBecomeActive()
+    }
+
+    /// Follows the day until cancelled (SP TSD 5.3). Snapshot streams merge `dayUpdates()` themselves,
+    /// so headers and rows update with no write; the day evaluation joins here with rollover.
+    func observeDayChanges() async {
+        for await _ in dayManager.dayUpdates() {}
     }
 }
